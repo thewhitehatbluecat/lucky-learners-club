@@ -1,0 +1,2918 @@
+{
+  "schemaVersion": 1,
+  "features": [
+    {
+      "id": "R01",
+      "title": "Versioned database upgrades",
+      "status": "Complete",
+      "owner": "Antigravity roadmap continuation / 2026-11-14",
+      "updatedAt": "2026-11-14T18:06:48.420Z",
+      "completedAt": "2026-11-14T17:41:10.757Z",
+      "nextAction": "R01 remains Complete after corrective quality review. Continue unfinished R02 work from docs/ROADMAP_HANDOFF.md.",
+      "remainingWork": [],
+      "blockers": [],
+      "evidence": [
+        "docs/verification/R01.1.md records implemented files, acceptance results, final 80-test regression pass and production build pass on 2026-11-14.",
+        "docs/verification/R01.2.md records Settings Diagnostics UI, GET /api/settings/diagnostics, startup SCHEMA_UPGRADE_ERROR card, 84-test regression pass, production build pass, and headless Chrome CDP verification on 2026-11-14.",
+        "docs/verification/R01-quality-review.md: corrective review of ledger validation, transaction ownership/lock handling, invalid session expiry, and recovery copy; 94 tests passed and production build passed (November 14, 2026)."
+      ],
+      "slices": [
+        {
+          "id": "R01.1",
+          "title": "Migration ledger, baseline recognition and upgrade verification",
+          "status": "Complete",
+          "evidence": [
+            "src/lib/migrations.ts, src/lib/baseline-schema.ts and src/lib/db.ts implement transactional ordered upgrades and safe initialization; scripts/migration-status.ts is read-only.",
+            "tests/migrations.test.ts: 7 focused tests pass; npm test: 80 pass; npm run build: exit 0. Details: docs/verification/R01.1.md (2026-11-14)."
+          ]
+        },
+        {
+          "id": "R01.2",
+          "title": "Settings schema diagnostics and upgrade-error UI",
+          "status": "Complete",
+          "evidence": [
+            "src/types/diagnostics.ts, src/lib/schema-diagnostics.ts, src/lib/security.ts, src/app/api/settings/diagnostics/route.ts, src/app/api/workspace/route.ts, src/app/api/auth/route.ts, src/components/DiagnosticsSettings.tsx, src/app/page.tsx, and src/app/globals.css deliver read-only Settings schema diagnostics and actionable startup/settings upgrade-error UI without adding top-level nav or mutating DB state.",
+            "tests/schema-diagnostics.test.ts (4 pass), tests/migrations.test.ts (7 pass), npm test (84 pass, 0 fail, 0 skipped), npm run build (exit 0, 17 static pages), and live next start + Chrome CDP browser verification (desktop, Tab/Space/Enter keyboard, simulated 503 recovery, 320px mobile, 200% zoom, and 9999_future 503 startup card). Details: docs/verification/R01.2.md (2026-11-14)."
+          ]
+        }
+      ],
+      "checks": {
+        "implementation": {
+          "result": "Pass",
+          "details": "R01.1 transactional migration ledger/CLI and R01.2 read-only diagnostics API (GET /api/settings/diagnostics), Settings Diagnostics card, and startup SCHEMA_UPGRADE_ERROR UI delivered across src/lib/*, src/app/api/*, src/components/DiagnosticsSettings.tsx, src/app/page.tsx, and README.md (2026-11-14)."
+        },
+        "acceptanceTests": {
+          "result": "Pass",
+          "details": "2026-11-14: tests/migrations.test.ts (7/7 pass) and tests/schema-diagnostics.test.ts (4/4 pass) verified baseline/legacy/additive/rollback upgrades, read-only diagnostics without auto-migration or file creation, error classification, and read-only session auth."
+        },
+        "regressionTests": {
+          "result": "Pass",
+          "details": "November 14, 2026 corrective review: final npm test with isolated DATA_DIR/DB_PATH: 94 passed, 0 failed, 0 skipped. See docs/verification/R01-quality-review.md."
+        },
+        "build": {
+          "result": "Pass",
+          "details": "November 14, 2026 corrective review: isolated npm run build exited 0 and TypeScript checked successfully. Existing lint-skip setting unchanged. See docs/verification/R01-quality-review.md."
+        },
+        "uiReview": {
+          "result": "Pass",
+          "details": "2026-11-14 Chrome headless CDP + visual screenshot review against isolated next start servers: Today stays clean; Settings Diagnostics displays collapsed details by default, Tab/Space/Enter keyboard toggle, simulated 503 Check unavailable + Retry check recovery, safe return to Today, zero horizontal overflow at 320px and 200% zoom (640x700@2x); broken 9999_future startup renders actionable error card immediately without hiding behind spinner."
+        },
+        "dataAndIsolation": {
+          "result": "Pass",
+          "details": "2026-11-14: verified two-account isolation via HTTP API (401 unauth, 405 POST, zero cross-account emails/IDs/OS paths in GET /api/settings/diagnostics), zero schema_migrations mutation during broken-DB startup checks, zero unauthenticated repair controls, and all 84 unit/isolation/export regressions passing on temp DBs."
+        }
+      },
+      "history": [
+        {
+          "at": "2026-11-14T17:20:19.637Z",
+          "note": "Selected first eligible roadmap feature after confirming all 45 are Planned, handoff is current, roadmap:check passes, and workspace has no Git repository. Scope excludes new product columns and UI.",
+          "from": "Planned",
+          "to": "In progress",
+          "previous": {
+            "id": "R01",
+            "title": "Versioned database upgrades",
+            "status": "Planned",
+            "owner": "",
+            "updatedAt": null,
+            "completedAt": null,
+            "nextAction": "Review prerequisites and define the first implementation slice.",
+            "remainingWork": [
+              "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-14T17:25:42.388Z",
+          "note": "Completed bounded R01.1, including seven focused acceptance tests, full 80-test regression suite and production build. R01 remains Partial because the UI guide requires Settings Diagnostics; R01.2 is explicitly retained. No live user database migrated and no server started.",
+          "from": "In progress",
+          "to": "Partial",
+          "previous": {
+            "id": "R01",
+            "title": "Versioned database upgrades",
+            "status": "In progress",
+            "owner": "Codex roadmap continuation / 2026-11-14",
+            "updatedAt": "2026-11-14T17:20:19.637Z",
+            "completedAt": null,
+            "nextAction": "Implement and verify R01.1 migration infrastructure before Settings diagnostics.",
+            "remainingWork": [
+              "R01.1: Transactional migration ledger, baseline recognition, read-only CLI, fresh/legacy/repeat/failure tests and regression/build verification.",
+              "R01.2: Settings Diagnostics schema status and actionable upgrade-error UI, with browser verification."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [
+              {
+                "id": "R01.1",
+                "title": "Migration ledger, baseline recognition and upgrade verification",
+                "status": "In progress",
+                "evidence": []
+              },
+              {
+                "id": "R01.2",
+                "title": "Settings schema diagnostics and upgrade-error UI",
+                "status": "Planned",
+                "evidence": []
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-14T17:33:37.344Z",
+          "note": "Selected R01.2 from Partial R01 and saved handoff. Bounded scope: read-only authenticated schema diagnostics API, Settings Diagnostics UI, and actionable startup upgrade-error UI; no new product schema columns.",
+          "from": "Partial",
+          "to": "In progress",
+          "previous": {
+            "id": "R01",
+            "title": "Versioned database upgrades",
+            "status": "Partial",
+            "owner": "Codex roadmap continuation / 2026-11-14",
+            "updatedAt": "2026-11-14T17:25:42.388Z",
+            "completedAt": null,
+            "nextAction": "Implement R01.2 Settings Diagnostics schema status and actionable upgrade-error UI; verify desktop, keyboard, 320px, 200% zoom, and failure recovery against an isolated database.",
+            "remainingWork": [
+              "R01.2: Settings Diagnostics schema status and actionable upgrade-error UI, with browser verification."
+            ],
+            "blockers": [],
+            "evidence": [
+              "docs/verification/R01.1.md records implemented files, acceptance results, final 80-test regression pass and production build pass on 2026-11-14."
+            ],
+            "slices": [
+              {
+                "id": "R01.1",
+                "title": "Migration ledger, baseline recognition and upgrade verification",
+                "status": "Complete",
+                "evidence": [
+                  "src/lib/migrations.ts, src/lib/baseline-schema.ts and src/lib/db.ts implement transactional ordered upgrades and safe initialization; scripts/migration-status.ts is read-only.",
+                  "tests/migrations.test.ts: 7 focused tests pass; npm test: 80 pass; npm run build: exit 0. Details: docs/verification/R01.1.md (2026-11-14)."
+                ]
+              },
+              {
+                "id": "R01.2",
+                "title": "Settings schema diagnostics and upgrade-error UI",
+                "status": "Planned",
+                "evidence": []
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": "R01.1 infrastructure delivered and verified in docs/verification/R01.1.md; R01.2 Settings Diagnostics UI remains unimplemented."
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": "2026-11-14: all 7 migration acceptance tests pass (fresh, populated legacy, repeat, additive, rollback, future/history, read-only CLI and startup); Diagnostics UI acceptance remains for R01.2."
+              },
+              "regressionTests": {
+                "result": "Pass",
+                "details": "2026-11-14 final npm test with temporary DB_PATH/DATA_DIR: 80 passed, 0 failed, 0 skipped. Four fixed-path regression fixtures moved to temporary directories."
+              },
+              "build": {
+                "result": "Pass",
+                "details": "2026-11-14 npm run build with isolated DB_PATH/DATA_DIR: exit 0, compiled, TypeScript checked and 16 static pages generated. Existing configuration skips lint."
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": "R01.1 changes no UI; R01.2 Settings Diagnostics and upgrade-error states still require implementation and browser/keyboard/narrow/zoom review."
+              },
+              "dataAndIsolation": {
+                "result": "Pass",
+                "details": "2026-11-14: two-account populated legacy rows, note/task links, local-only setting, source version/chunk/FTS/citation, foreign keys, repeat upgrades, failure rollback and read-only status verified with temporary databases. Full suite also passes export/import and access-isolation regressions; installation ledger intentionally excluded from bundles."
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-14T17:41:10.757Z",
+          "note": "Completed R01.2 Settings schema diagnostics and upgrade-error UI, bringing R01 to Complete after passing tests, production build, and live Chrome CDP verification.",
+          "from": "In progress",
+          "to": "Complete",
+          "previous": {
+            "id": "R01",
+            "title": "Versioned database upgrades",
+            "status": "In progress",
+            "owner": "Antigravity roadmap continuation / 2026-11-14",
+            "updatedAt": "2026-11-14T17:33:37.344Z",
+            "completedAt": null,
+            "nextAction": "Implement R01.2 Settings Diagnostics schema status, authenticated read-only endpoint, and actionable startup/settings upgrade-error UI; verify tests, build, and browser checks.",
+            "remainingWork": [
+              "R01.2: Authenticated read-only schema diagnostics helper and /api/settings/diagnostics endpoint.",
+              "R01.2: Settings Diagnostics card and actionable startup upgrade-error UI in page.tsx.",
+              "R01.2: Focused unit/API/isolation tests, npm test, npm run build, and browser verification (desktop, keyboard, 320px, 200% zoom, failure path)."
+            ],
+            "blockers": [],
+            "evidence": [
+              "docs/verification/R01.1.md records implemented files, acceptance results, final 80-test regression pass and production build pass on 2026-11-14."
+            ],
+            "slices": [
+              {
+                "id": "R01.1",
+                "title": "Migration ledger, baseline recognition and upgrade verification",
+                "status": "Complete",
+                "evidence": [
+                  "src/lib/migrations.ts, src/lib/baseline-schema.ts and src/lib/db.ts implement transactional ordered upgrades and safe initialization; scripts/migration-status.ts is read-only.",
+                  "tests/migrations.test.ts: 7 focused tests pass; npm test: 80 pass; npm run build: exit 0. Details: docs/verification/R01.1.md (2026-11-14)."
+                ]
+              },
+              {
+                "id": "R01.2",
+                "title": "Settings schema diagnostics and upgrade-error UI",
+                "status": "In progress",
+                "evidence": []
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": "R01.1 infrastructure delivered and verified in docs/verification/R01.1.md; R01.2 Settings Diagnostics UI remains unimplemented."
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": "2026-11-14: all 7 migration acceptance tests pass (fresh, populated legacy, repeat, additive, rollback, future/history, read-only CLI and startup); Diagnostics UI acceptance remains for R01.2."
+              },
+              "regressionTests": {
+                "result": "Pass",
+                "details": "2026-11-14 final npm test with temporary DB_PATH/DATA_DIR: 80 passed, 0 failed, 0 skipped. Four fixed-path regression fixtures moved to temporary directories."
+              },
+              "build": {
+                "result": "Pass",
+                "details": "2026-11-14 npm run build with isolated DB_PATH/DATA_DIR: exit 0, compiled, TypeScript checked and 16 static pages generated. Existing configuration skips lint."
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": "R01.1 changes no UI; R01.2 Settings Diagnostics and upgrade-error states still require implementation and browser/keyboard/narrow/zoom review."
+              },
+              "dataAndIsolation": {
+                "result": "Pass",
+                "details": "2026-11-14: two-account populated legacy rows, note/task links, local-only setting, source version/chunk/FTS/citation, foreign keys, repeat upgrades, failure rollback and read-only status verified with temporary databases. Full suite also passes export/import and access-isolation regressions; installation ledger intentionally excluded from bundles."
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-14T18:06:48.420Z",
+          "note": "Completed corrective quality review of R01. Added five regression cases and fixed malformed ledger handling, transaction ownership/lock failures, invalid read-only session expiry, and misleading recovery copy. UI text compiled/source-reviewed; no new live browser run. R02 remains Partial.",
+          "from": "Complete",
+          "to": "Complete",
+          "previous": {
+            "id": "R01",
+            "title": "Versioned database upgrades",
+            "status": "Complete",
+            "owner": "Antigravity roadmap continuation / 2026-11-14",
+            "updatedAt": "2026-11-14T17:41:10.757Z",
+            "completedAt": "2026-11-14T17:41:10.757Z",
+            "nextAction": "R01 Complete. Next eligible Planned P0 foundation is R02 (Typed workspace contracts and reliable mutations).",
+            "remainingWork": [],
+            "blockers": [],
+            "evidence": [
+              "docs/verification/R01.1.md records implemented files, acceptance results, final 80-test regression pass and production build pass on 2026-11-14.",
+              "docs/verification/R01.2.md records Settings Diagnostics UI, GET /api/settings/diagnostics, startup SCHEMA_UPGRADE_ERROR card, 84-test regression pass, production build pass, and headless Chrome CDP verification on 2026-11-14."
+            ],
+            "slices": [
+              {
+                "id": "R01.1",
+                "title": "Migration ledger, baseline recognition and upgrade verification",
+                "status": "Complete",
+                "evidence": [
+                  "src/lib/migrations.ts, src/lib/baseline-schema.ts and src/lib/db.ts implement transactional ordered upgrades and safe initialization; scripts/migration-status.ts is read-only.",
+                  "tests/migrations.test.ts: 7 focused tests pass; npm test: 80 pass; npm run build: exit 0. Details: docs/verification/R01.1.md (2026-11-14)."
+                ]
+              },
+              {
+                "id": "R01.2",
+                "title": "Settings schema diagnostics and upgrade-error UI",
+                "status": "Complete",
+                "evidence": [
+                  "src/types/diagnostics.ts, src/lib/schema-diagnostics.ts, src/lib/security.ts, src/app/api/settings/diagnostics/route.ts, src/app/api/workspace/route.ts, src/app/api/auth/route.ts, src/components/DiagnosticsSettings.tsx, src/app/page.tsx, and src/app/globals.css deliver read-only Settings schema diagnostics and actionable startup/settings upgrade-error UI without adding top-level nav or mutating DB state.",
+                  "tests/schema-diagnostics.test.ts (4 pass), tests/migrations.test.ts (7 pass), npm test (84 pass, 0 fail, 0 skipped), npm run build (exit 0, 17 static pages), and live next start + Chrome CDP browser verification (desktop, Tab/Space/Enter keyboard, simulated 503 recovery, 320px mobile, 200% zoom, and 9999_future 503 startup card). Details: docs/verification/R01.2.md (2026-11-14)."
+                ]
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pass",
+                "details": "R01.1 transactional migration ledger/CLI and R01.2 read-only diagnostics API (GET /api/settings/diagnostics), Settings Diagnostics card, and startup SCHEMA_UPGRADE_ERROR UI delivered across src/lib/*, src/app/api/*, src/components/DiagnosticsSettings.tsx, src/app/page.tsx, and README.md (2026-11-14)."
+              },
+              "acceptanceTests": {
+                "result": "Pass",
+                "details": "2026-11-14: tests/migrations.test.ts (7/7 pass) and tests/schema-diagnostics.test.ts (4/4 pass) verified baseline/legacy/additive/rollback upgrades, read-only diagnostics without auto-migration or file creation, error classification, and read-only session auth."
+              },
+              "regressionTests": {
+                "result": "Pass",
+                "details": "2026-11-14 final npm test with temporary DB_PATH/DATA_DIR after all code/doc edits: 84 passed, 0 failed, 0 skipped across 20 test files."
+              },
+              "build": {
+                "result": "Pass",
+                "details": "2026-11-14 npm run build with isolated DB_PATH/DATA_DIR after all code/doc edits: exit 0, TypeScript type-check passed, 17 static pages generated including dynamic /api/settings/diagnostics. Existing configuration skips lint."
+              },
+              "uiReview": {
+                "result": "Pass",
+                "details": "2026-11-14 Chrome headless CDP + visual screenshot review against isolated next start servers: Today stays clean; Settings Diagnostics displays collapsed details by default, Tab/Space/Enter keyboard toggle, simulated 503 Check unavailable + Retry check recovery, safe return to Today, zero horizontal overflow at 320px and 200% zoom (640x700@2x); broken 9999_future startup renders actionable error card immediately without hiding behind spinner."
+              },
+              "dataAndIsolation": {
+                "result": "Pass",
+                "details": "2026-11-14: verified two-account isolation via HTTP API (401 unauth, 405 POST, zero cross-account emails/IDs/OS paths in GET /api/settings/diagnostics), zero schema_migrations mutation during broken-DB startup checks, zero unauthenticated repair controls, and all 84 unit/isolation/export regressions passing on temp DBs."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "title": "Typed workspace contracts and reliable mutations",
+      "status": "Complete",
+      "owner": "coding-agent",
+      "updatedAt": "2026-11-15T00:13:51.540Z",
+      "completedAt": "2026-11-15T00:13:51.540Z",
+      "nextAction": "",
+      "remainingWork": [],
+      "blockers": [],
+      "evidence": [
+        "docs/verification/R02.1.md — R02.1 verification record (typed contracts, migration 0002_workspace_request_receipts, workspace-receipts, workspace-actions, workspace-client, TaskPlanner, page.tsx Today/Inbox/Space/Settings mutations).",
+        "docs/verification/R02.2.md — R02.2 verification record (WorkspaceFeedbackBanner, migration of SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, SourceList, SourceLibrary, RightWorkspacePanel, strict refreshWorkspaceStrict in page.tsx, and /api/workspace handler hardening).",
+        "npx tsc --noEmit (exit 0) and npm run build (exit 0).",
+        "npm test (21 test files): 96 passed, 0 failed, 0 skipped (including tests/workspace-mutations.test.ts 7/7 pass and tests/migrations.test.ts + tests/schema-diagnostics.test.ts 11/11 pass).",
+        "Live isolated next start + headless Chrome CDP checks: HTTP 400/404 validation & two-account isolation across /api/workspace handlers, draft preservation on 500/409 conflicts, saved_refresh_failed Refresh list recovery (0 POST / 1 GET), keyboard Enter recovery, reload persistence, 320px/640px zero overflow, and 0 uncaught page exceptions."
+      ],
+      "slices": [
+        {
+          "id": "R02.1",
+          "title": "Typed workspace contracts, shared mutation client, idempotent create receipts, TaskPlanner & Today mutations",
+          "status": "Complete",
+          "evidence": [
+            "src/types/workspace.ts, src/lib/migrations.ts (0002_workspace_request_receipts), src/lib/workspace-receipts.ts, src/lib/workspace-actions.ts, src/app/api/workspace/route.ts, src/lib/workspace-client.ts, src/components/TaskPlanner.tsx, src/app/page.tsx, src/app/globals.css, tests/workspace-mutations.test.ts, docs/verification/R02.1.md",
+            "npx tsc --noEmit -> exit 0; npm test -> 89/89 pass; npm run build -> exit 0; isolated next start + Chrome CDP end-to-end reliability & responsive checks passed."
+          ]
+        },
+        {
+          "id": "R02.2",
+          "title": "Migrate remaining SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, Source, and Assistant callers",
+          "status": "Complete",
+          "evidence": [
+            "src/components/WorkspaceFeedbackBanner.tsx, src/components/SpaceWorkspace.tsx, src/components/PageEditor.tsx, src/components/CollectionView.tsx, src/components/StudyLoopView.tsx, src/components/SourceList.tsx, src/components/SourceLibrary.tsx, src/components/RightWorkspacePanel.tsx, src/app/page.tsx, src/app/globals.css, src/types/workspace.ts, src/lib/workspace-client.ts, src/lib/workspace-receipts.ts, src/lib/workspace-actions.ts, src/app/api/workspace/route.ts, tests/workspace-mutations.test.ts, docs/verification/R02.2.md",
+            "npx tsc --noEmit -> exit 0; npm test -> 96/96 pass (0 skipped); npm run build -> exit 0; isolated next start HTTP + Chrome CDP 7-stage verification passed (exit 0)."
+          ]
+        }
+      ],
+      "checks": {
+        "implementation": {
+          "result": "Pass",
+          "details": "Completed R02.1 and R02.2: strict TypeScript workspace contracts (0 explicit any types), shared workspace-client with 409 payload preservation and two-phase write/refresh handling, atomic idempotent create receipts, and all /api/workspace callers migrated with shared WorkspaceFeedbackBanner."
+        },
+        "acceptanceTests": {
+          "result": "Pass",
+          "details": "tests/workspace-mutations.test.ts (7/7 pass), tests/acceptance.test.ts (15/15 pass), and live isolated next start + Chrome CDP verification passed across Today, TaskPlanner, SpaceWorkspace, PageEditor (409 conflict & undo), CollectionView, StudyLoopView, SourceLibrary/SourceList, and RightWorkspacePanel."
+        },
+        "regressionTests": {
+          "result": "Pass",
+          "details": "Full npm test across 21 registered test files passed 96/96 with 0 failures and 0 skipped after final code edits."
+        },
+        "build": {
+          "result": "Pass",
+          "details": "npx tsc --noEmit and npm run build both exited 0 after final edits."
+        },
+        "uiReview": {
+          "result": "Pass",
+          "details": "Inline WorkspaceFeedbackBanner keeps saving/saved/error/refresh_failed feedback near active controls; verified keyboard focus/Enter recovery, honest saved_refresh_failed Refresh list (0 duplicate POSTs), and scrollWidth <= innerWidth + 1 at 320px and 640px viewports with 0 uncaught page exceptions."
+        },
+        "dataAndIsolation": {
+          "result": "Pass",
+          "details": "Verified schema migration 0002_workspace_request_receipts deduplicates retries per (user_id, workspace_id, request_id), rejects mismatched requestId collisions (409), excludes operational receipts from portable exports, and enforces two-account 404 ownership isolation across all workspace actions and routes."
+        }
+      },
+      "history": [
+        {
+          "at": "2026-11-14T17:46:12.797Z",
+          "note": "Started R02.1 slice on R02.",
+          "from": "Planned",
+          "to": "In progress",
+          "previous": {
+            "id": "R02",
+            "title": "Typed workspace contracts and reliable mutations",
+            "status": "Planned",
+            "owner": "",
+            "updatedAt": null,
+            "completedAt": null,
+            "nextAction": "Review prerequisites and define the first implementation slice.",
+            "remainingWork": [
+              "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-14T18:02:58.706Z",
+          "note": "Completed R02.1 (typed contracts, migration 0002_workspace_request_receipts, idempotent create receipts, workspace actions & shared client, TaskPlanner & page.tsx mutations) and verified via tsc, npm test (89/89), npm run build, and headless Chrome CDP; marking R02 Partial with R02.2 Planned.",
+          "from": "In progress",
+          "to": "Partial",
+          "previous": {
+            "id": "R02",
+            "title": "Typed workspace contracts and reliable mutations",
+            "status": "In progress",
+            "owner": "coding-agent",
+            "updatedAt": "2026-11-14T17:46:12.797Z",
+            "completedAt": null,
+            "nextAction": "Implement src/types/workspace.ts, 0002_workspace_request_receipts + src/lib/workspace-receipts.ts, harden /api/workspace, create src/lib/workspace-client.ts, and migrate TaskPlanner.tsx and page.tsx (R02.1).",
+            "remainingWork": [
+              "Complete R02.1 (typed contracts, client, idempotent create receipts, TaskPlanner & page.tsx Today/workspace mutations) and verify.",
+              "Complete R02.2 (migrate remaining SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, Source, and Assistant callers)."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [
+              {
+                "id": "R02.1",
+                "title": "Typed workspace contracts, shared mutation client, idempotent create receipts, TaskPlanner & Today mutations",
+                "status": "In progress",
+                "evidence": []
+              },
+              {
+                "id": "R02.2",
+                "title": "Migrate remaining SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, Source, and Assistant callers",
+                "status": "Planned",
+                "evidence": []
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-14T18:09:49.687Z",
+          "note": "Started R02.2 slice: migrating remaining workspace components (SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, SourceList, SourceLibrary, RightWorkspacePanel) onto src/types/workspace.ts + src/lib/workspace-client.ts and hardening remaining /api/workspace actions.",
+          "from": "Partial",
+          "to": "In progress",
+          "previous": {
+            "id": "R02",
+            "title": "Typed workspace contracts and reliable mutations",
+            "status": "Partial",
+            "owner": "coding-agent",
+            "updatedAt": "2026-11-14T18:02:58.706Z",
+            "completedAt": null,
+            "nextAction": "Start R02.2: migrate remaining callers (SpaceWorkspace.tsx, PageEditor.tsx, CollectionView.tsx, StudyLoopView.tsx, SourceList.tsx, SourceLibrary.tsx, RightWorkspacePanel.tsx) onto src/types/workspace.ts and src/lib/workspace-client.ts, then run full tests, build, and browser verification to close R02.",
+            "remainingWork": [
+              "Complete R02.2: migrate SpaceWorkspace.tsx, PageEditor.tsx, CollectionView.tsx, StudyLoopView.tsx, SourceList.tsx, SourceLibrary.tsx, and RightWorkspacePanel.tsx onto src/types/workspace.ts and src/lib/workspace-client.ts with consistent loading/error/refresh recovery states.",
+              "Run final R02 verification across all R02.2 surfaces (tests, tsc --noEmit, production build, and live Chrome CDP checks) before marking R02 Complete."
+            ],
+            "blockers": [],
+            "evidence": [
+              "docs/verification/R02.1.md — R02.1 verification record (typed contracts, migration 0002_workspace_request_receipts, workspace-receipts, workspace-actions, workspace-client, TaskPlanner, page.tsx Today/Inbox/Space/Settings mutations).",
+              "npm test (21 test files): 89 passed, 0 failed, 0 skipped (including tests/workspace-mutations.test.ts 5/5 pass and tests/migrations.test.ts + tests/schema-diagnostics.test.ts 11/11 pass).",
+              "npx tsc --noEmit (exit 0) and npm run build (exit 0).",
+              "Headless Chrome CDP against isolated next start: HTTP 400 validation checks, Today & TaskPlanner failure/recovery (500, malformed JSON, network abort, POST 200 + GET 500 Refresh list -> 1 GET/0 POST), idempotent retry deduplication, Edit/Checklist/Status/Trash persistence across reload, Tab/Enter/Space keyboard flows, and 320px/200% zoom layout checks."
+            ],
+            "slices": [
+              {
+                "id": "R02.1",
+                "title": "Typed workspace contracts, shared mutation client, idempotent create receipts, TaskPlanner & Today mutations",
+                "status": "Complete",
+                "evidence": [
+                  "src/types/workspace.ts, src/lib/migrations.ts (0002_workspace_request_receipts), src/lib/workspace-receipts.ts, src/lib/workspace-actions.ts, src/app/api/workspace/route.ts, src/lib/workspace-client.ts, src/components/TaskPlanner.tsx, src/app/page.tsx, src/app/globals.css, tests/workspace-mutations.test.ts, docs/verification/R02.1.md",
+                  "npx tsc --noEmit -> exit 0; npm test -> 89/89 pass; npm run build -> exit 0; isolated next start + Chrome CDP end-to-end reliability & responsive checks passed."
+                ]
+              },
+              {
+                "id": "R02.2",
+                "title": "Migrate remaining SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, Source, and Assistant callers",
+                "status": "Planned",
+                "evidence": []
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": "R02.1 complete; R02.2 migration of SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, SourceList, SourceLibrary, and RightWorkspacePanel remains Planned."
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": "R02.1 workspace-mutations tests (5/5) and CDP TaskPlanner/Today tests passed; full acceptance signoff awaits R02.2."
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": "R02.1 baseline npm test passed (89/89, 0 skipped); final R02 regression run awaits R02.2."
+              },
+              "build": {
+                "result": "Pending",
+                "details": "R02.1 baseline npx tsc --noEmit and npm run build exited 0; final build check awaits R02.2."
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": "R02.1 Today & TaskPlanner keyboard/320px/200%-zoom CDP UI checks passed; remaining R02.2 views pending review."
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": "R02.1 idempotency receipt schema, ownership validation, and two-account isolation tests passed; full R02 signoff awaits R02.2."
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-15T00:13:51.540Z",
+          "note": "Completed R02.2 and closed R02: migrated all remaining workspace callers (SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, SourceList, SourceLibrary, RightWorkspacePanel), wired strict refreshWorkspaceStrict in page.tsx, hardened all /api/workspace handlers, and passed tsc --noEmit, npm test (96/96), npm run build, and isolated live HTTP + Chrome CDP verification.",
+          "from": "In progress",
+          "to": "Complete",
+          "previous": {
+            "id": "R02",
+            "title": "Typed workspace contracts and reliable mutations",
+            "status": "In progress",
+            "owner": "coding-agent",
+            "updatedAt": "2026-11-14T18:09:49.687Z",
+            "completedAt": null,
+            "nextAction": "Implement R02.2 across workspace-actions/route, workspace.ts types, the 7 remaining components, and page.tsx strict refresh wiring, then run full tests, build, and headless Chrome CDP checks.",
+            "remainingWork": [
+              "Complete R02.2: migrate SpaceWorkspace.tsx, PageEditor.tsx, CollectionView.tsx, StudyLoopView.tsx, SourceList.tsx, SourceLibrary.tsx, and RightWorkspacePanel.tsx onto src/types/workspace.ts and src/lib/workspace-client.ts with consistent loading/error/refresh recovery states.",
+              "Harden remaining /api/workspace actions (ownership, validation, idempotency) and run full verification (tests, tsc --noEmit, npm run build, Chrome CDP) to mark R02 Complete."
+            ],
+            "blockers": [],
+            "evidence": [
+              "docs/verification/R02.1.md — R02.1 verification record (typed contracts, migration 0002_workspace_request_receipts, workspace-receipts, workspace-actions, workspace-client, TaskPlanner, page.tsx Today/Inbox/Space/Settings mutations).",
+              "npm test (21 test files): 89 passed, 0 failed, 0 skipped (including tests/workspace-mutations.test.ts 5/5 pass and tests/migrations.test.ts + tests/schema-diagnostics.test.ts 11/11 pass).",
+              "npx tsc --noEmit (exit 0) and npm run build (exit 0).",
+              "Headless Chrome CDP against isolated next start: HTTP 400 validation checks, Today & TaskPlanner failure/recovery (500, malformed JSON, network abort, POST 200 + GET 500 Refresh list -> 1 GET/0 POST), idempotent retry deduplication, Edit/Checklist/Status/Trash persistence across reload, Tab/Enter/Space keyboard flows, and 320px/200% zoom layout checks."
+            ],
+            "slices": [
+              {
+                "id": "R02.1",
+                "title": "Typed workspace contracts, shared mutation client, idempotent create receipts, TaskPlanner & Today mutations",
+                "status": "Complete",
+                "evidence": [
+                  "src/types/workspace.ts, src/lib/migrations.ts (0002_workspace_request_receipts), src/lib/workspace-receipts.ts, src/lib/workspace-actions.ts, src/app/api/workspace/route.ts, src/lib/workspace-client.ts, src/components/TaskPlanner.tsx, src/app/page.tsx, src/app/globals.css, tests/workspace-mutations.test.ts, docs/verification/R02.1.md",
+                  "npx tsc --noEmit -> exit 0; npm test -> 89/89 pass; npm run build -> exit 0; isolated next start + Chrome CDP end-to-end reliability & responsive checks passed."
+                ]
+              },
+              {
+                "id": "R02.2",
+                "title": "Migrate remaining SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, Source, and Assistant callers",
+                "status": "In progress",
+                "evidence": []
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": "R02.1 complete; R02.2 migration of SpaceWorkspace, PageEditor, CollectionView, StudyLoopView, SourceList, SourceLibrary, and RightWorkspacePanel remains Planned."
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": "R02.1 workspace-mutations tests (5/5) and CDP TaskPlanner/Today tests passed; full acceptance signoff awaits R02.2."
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": "R02.1 baseline npm test passed (89/89, 0 skipped); final R02 regression run awaits R02.2."
+              },
+              "build": {
+                "result": "Pending",
+                "details": "R02.1 baseline npx tsc --noEmit and npm run build exited 0; final build check awaits R02.2."
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": "R02.1 Today & TaskPlanner keyboard/320px/200%-zoom CDP UI checks passed; remaining R02.2 views pending review."
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": "R02.1 idempotency receipt schema, ownership validation, and two-account isolation tests passed; full R02 signoff awaits R02.2."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "title": "Accessible dialogs and consistent form feedback",
+      "status": "Complete",
+      "owner": "Codex roadmap continuation / 2026-11-14",
+      "updatedAt": "2026-11-15T00:33:15.742Z",
+      "completedAt": "2026-11-15T00:33:15.742Z",
+      "nextAction": "Continue R04 from the roadmap handoff.",
+      "remainingWork": [],
+      "blockers": [],
+      "evidence": [
+        "docs/verification/R03.1.md records implementation and 2026-11-14 typecheck, 96-test regression, build, and isolated browser acceptance."
+      ],
+      "slices": [
+        {
+          "id": "R03.1",
+          "title": "Accessible New Space dialog and shared form feedback",
+          "status": "Complete",
+          "evidence": [
+            "src/components/ui/Dialog.tsx, FieldError.tsx, StatusMessage.tsx; src/app/page.tsx sidebar New Space form; src/app/globals.css dialog/form styles.",
+            "docs/verification/R03.1.md: 96 tests and build passed; browser keyboard, validation, persistence, 320px and 640px checks passed."
+          ]
+        }
+      ],
+      "checks": {
+        "implementation": {
+          "result": "Pass",
+          "details": "2026-11-14: shared dialog, field error, status primitives and sidebar New Space migration in src/components/ui/*, src/app/page.tsx and globals.css."
+        },
+        "acceptanceTests": {
+          "result": "Pass",
+          "details": "2026-11-14 isolated browser: keyboard open/submit, Shift+Tab contained, Escape focus restored, field error linked and announced via alert, draft retained, creation opened new space."
+        },
+        "regressionTests": {
+          "result": "Pass",
+          "details": "2026-11-14 npm test with isolated DB_PATH/DATA_DIR: 96 passed, 0 failed, 0 skipped."
+        },
+        "build": {
+          "result": "Pass",
+          "details": "2026-11-14 npm run build with isolated DB_PATH/DATA_DIR exited 0; npx tsc --noEmit exited 0."
+        },
+        "uiReview": {
+          "result": "Pass",
+          "details": "2026-11-14 isolated browser: Add Space discoverable in navigation, close and return focus to trigger, draft retained on Escape, new space opened after save; 320px and 640px viewports had zero horizontal overflow."
+        },
+        "dataAndIsolation": {
+          "result": "Pass",
+          "details": "No new persistence or API; existing create_space action used unchanged. Created test space in disposable DB and verified it opened after save; production data was not accessed."
+        }
+      },
+      "history": [
+        {
+          "at": "2026-11-15T00:29:45.041Z",
+          "note": "Selected R03 from canonical planned order; no prerequisites. UI home is shared dialog/form primitives, opened by sidebar Add Space; creation returns to new space.",
+          "from": "Planned",
+          "to": "In progress",
+          "previous": {
+            "id": "R03",
+            "title": "Accessible dialogs and consistent form feedback",
+            "status": "Planned",
+            "owner": "",
+            "updatedAt": null,
+            "completedAt": null,
+            "nextAction": "Review prerequisites and define the first implementation slice.",
+            "remainingWork": [
+              "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-15T00:33:15.742Z",
+          "note": "Completed R03 first version; wider dialog migration is explicitly outside this card.",
+          "from": "In progress",
+          "to": "Complete",
+          "previous": {
+            "id": "R03",
+            "title": "Accessible dialogs and consistent form feedback",
+            "status": "In progress",
+            "owner": "Codex roadmap continuation / 2026-11-14",
+            "updatedAt": "2026-11-15T00:29:45.041Z",
+            "completedAt": null,
+            "nextAction": "Implement R03.1 shared Dialog, FieldError, StatusMessage and migrate sidebar New Space creation; verify keyboard, zoom, failure and full checks.",
+            "remainingWork": [
+              "Implement shared accessible primitives and New Space dialog integration.",
+              "Verify acceptance in browser at keyboard/320px/200% zoom; run npm test and build."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [
+              {
+                "id": "R03.1",
+                "title": "Accessible New Space dialog and shared form feedback",
+                "status": "In progress",
+                "evidence": []
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "title": "Reliable navigation, deep links, and preferences",
+      "status": "Complete",
+      "owner": "Codex roadmap continuation / 2026-11-14",
+      "updatedAt": "2026-11-15T00:42:35.794Z",
+      "completedAt": "2026-11-15T00:42:35.794Z",
+      "nextAction": "Proceed to R05 — Optimistic concurrency and recoverable editing.",
+      "remainingWork": [],
+      "blockers": [],
+      "evidence": [
+        "docs/verification/R04.md records R04.1/R04.2 implementation, focused and final 100-test pass, build, migration, account isolation, and isolated browser verification on 2026-11-14."
+      ],
+      "slices": [
+        {
+          "id": "R04.1",
+          "title": "URL navigation, deep links, and history restoration",
+          "status": "Complete",
+          "evidence": [
+            "src/lib/navigation.ts, src/app/page.tsx, src/components/SpaceWorkspace.tsx, tests/navigation.test.ts; browser note URL reload, Back/Forward, foreign-ID fallback passed."
+          ]
+        },
+        {
+          "id": "R04.2",
+          "title": "Per-account appearance preferences",
+          "status": "Complete",
+          "evidence": [
+            "src/lib/migrations.ts 0003, src/lib/workspace-actions.ts, src/lib/portability.ts, src/types/workspace.ts, src/app/page.tsx, tests/migrations.test.ts, tests/workspace-mutations.test.ts; two-account/reload/export-import checks passed."
+          ]
+        }
+      ],
+      "checks": {
+        "implementation": {
+          "result": "Pass",
+          "details": "2026-11-14: URL resolver/history/popstate, safe ownership-based selection, stale fetch guard, Settings Appearance and migration 0003 delivered in files listed in docs/verification/R04.md."
+        },
+        "acceptanceTests": {
+          "result": "Pass",
+          "details": "2026-11-14: 3 navigation unit tests, populated migration and preference tests; isolated browser note link reload, Back/Forward, account switch and foreign-link fallback all passed."
+        },
+        "regressionTests": {
+          "result": "Pass",
+          "details": "2026-11-14 final npm test on disposable DB_PATH/DATA_DIR: 100 passed, 0 failed, 0 skipped."
+        },
+        "build": {
+          "result": "Pass",
+          "details": "2026-11-14 final npm run build on disposable DB_PATH/DATA_DIR exited 0; npx tsc --noEmit exited 0."
+        },
+        "uiReview": {
+          "result": "Pass",
+          "details": "2026-11-14 isolated browser: shell breadcrumb and URL identify screen/space, note opens canonical editor, Back/Forward and reload restore context, Settings controls save and survive reload, 320px mobile navigation reachable with no horizontal overflow."
+        },
+        "dataAndIsolation": {
+          "result": "Pass",
+          "details": "2026-11-14: populated legacy fixture upgraded through 0003 with defaults, repeated migration passed; two-account API preference isolation and backup export/import including old bundle absence passed; second browser account saw defaults and foreign note link fell back safely."
+        }
+      },
+      "history": [
+        {
+          "at": "2026-11-15T00:33:46.486Z",
+          "note": "Selected R04 after completing R03. R04 has no prerequisites. First independently verifiable slice covers URL navigation; second covers preference persistence.",
+          "from": "Planned",
+          "to": "In progress",
+          "previous": {
+            "id": "R04",
+            "title": "Reliable navigation, deep links, and preferences",
+            "status": "Planned",
+            "owner": "",
+            "updatedAt": null,
+            "completedAt": null,
+            "nextAction": "Review prerequisites and define the first implementation slice.",
+            "remainingWork": [
+              "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-15T00:42:35.794Z",
+          "note": "Completed both registered R04 slices and full first version; no remaining acceptance cases.",
+          "from": "In progress",
+          "to": "Complete",
+          "previous": {
+            "id": "R04",
+            "title": "Reliable navigation, deep links, and preferences",
+            "status": "In progress",
+            "owner": "Codex roadmap continuation / 2026-11-14",
+            "updatedAt": "2026-11-15T00:33:46.486Z",
+            "completedAt": null,
+            "nextAction": "Implement R04.1 URL navigation resolution/history/popstate and browser verification; defer per-account theme/sidebar storage to R04.2.",
+            "remainingWork": [
+              "R04.1 URL screen/space/tab/page selection, history, stale refresh protection, acceptance tests.",
+              "R04.2 per-account theme/sidebar preferences with migration, portability, isolation and Settings controls.",
+              "Final R04 regression, build and browser review."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [
+              {
+                "id": "R04.1",
+                "title": "URL navigation, deep links, and history restoration",
+                "status": "In progress",
+                "evidence": []
+              },
+              {
+                "id": "R04.2",
+                "title": "Per-account appearance preferences",
+                "status": "Planned",
+                "evidence": []
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "title": "Optimistic concurrency and recoverable editing",
+      "status": "Complete",
+      "owner": "Codex roadmap continuation / 2026-11-15",
+      "updatedAt": "2026-11-15T05:45:22.866Z",
+      "completedAt": "2026-11-15T05:45:22.866Z",
+      "nextAction": "",
+      "remainingWork": [],
+      "blockers": [],
+      "evidence": [
+        "docs/verification/R05.md — task revisions, isolated two-tab conflict UI, focused/full tests and build (2026-11-15)"
+      ],
+      "slices": [
+        {
+          "id": "R05.1",
+          "title": "Task revision migration and conditional server writes",
+          "status": "Complete",
+          "evidence": [
+            "docs/verification/R05.md — migration and stale-edit/isolation tests"
+          ]
+        },
+        {
+          "id": "R05.2",
+          "title": "All task callers and recoverable conflict UI",
+          "status": "Complete",
+          "evidence": [
+            "docs/verification/R05.md — all task edit callers and two-tab browser conflict/reload"
+          ]
+        }
+      ],
+      "checks": {
+        "implementation": {
+          "result": "Pass",
+          "details": "Migration 0004, scoped conditional update, revision in task contracts/import, and updated TaskPlanner/SpaceWorkspace callers; see docs/verification/R05.md."
+        },
+        "acceptanceTests": {
+          "result": "Pass",
+          "details": "2026-11-15 focused tests 19/19: two revision-1 clients yield success/409, checklist stale edit rejected, unauthorized and trashed targets 404; two-tab browser confirmed rejected draft/review/reload."
+        },
+        "regressionTests": {
+          "result": "Pass",
+          "details": "2026-11-15 npm test: 102/102 passed."
+        },
+        "build": {
+          "result": "Pass",
+          "details": "2026-11-15 npm run build exit 0; npx tsc --noEmit exit 0."
+        },
+        "uiReview": {
+          "result": "Pass",
+          "details": "2026-11-15 isolated browser on port 3420: shared Tasks editor kept rejected draft, displayed review comparison, and Reload latest restored saved state."
+        },
+        "dataAndIsolation": {
+          "result": "Pass",
+          "details": "2026-11-15 migration test preserved populated legacy rows and defaulted revision; mutation tests confirmed account/workspace/trash scoping; browser used disposable DB_PATH/DATA_DIR."
+        }
+      },
+      "history": [
+        {
+          "at": "2026-11-15T05:36:02.284Z",
+          "note": "Selected R05 from canonical order; R01 migration framework and R02 reliable mutation client verified in code. UI home: shared Tasks editor with contextual conflict panel; no new top-level destination.",
+          "from": "Planned",
+          "to": "In progress",
+          "previous": {
+            "id": "R05",
+            "title": "Optimistic concurrency and recoverable editing",
+            "status": "Planned",
+            "owner": "",
+            "updatedAt": null,
+            "completedAt": null,
+            "nextAction": "Review prerequisites and define the first implementation slice.",
+            "remainingWork": [
+              "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        },
+        {
+          "at": "2026-11-15T05:45:22.866Z",
+          "note": "Completed both registered slices of R05 and verified the conflict workflow end to end.",
+          "from": "In progress",
+          "to": "Complete",
+          "previous": {
+            "id": "R05",
+            "title": "Optimistic concurrency and recoverable editing",
+            "status": "In progress",
+            "owner": "Codex roadmap continuation / 2026-11-15",
+            "updatedAt": "2026-11-15T05:36:02.284Z",
+            "completedAt": null,
+            "nextAction": "Implement R05.1 task revision migration and conditional server edits; then R05.2 all callers and TaskPlanner conflict recovery.",
+            "remainingWork": [
+              "R05.1 migration, task contract, conditional update and server/migration/isolation tests.",
+              "R05.2 update every task edit caller and add Reload latest / Review my draft conflict UI.",
+              "Verify focused tests, full npm test/build, isolated browser keyboard/mobile/conflict workflow."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [
+              {
+                "id": "R05.1",
+                "title": "Task revision migration and conditional server writes",
+                "status": "In progress",
+                "evidence": []
+              },
+              {
+                "id": "R05.2",
+                "title": "All task callers and recoverable conflict UI",
+                "status": "Planned",
+                "evidence": []
+              }
+            ],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "title": "Global workspace search",
+      "status": "Complete",
+      "owner": "Codex roadmap continuation / 2026-11-15",
+      "updatedAt": "2026-11-15T05:45:23.052Z",
+      "completedAt": "2026-11-15T05:45:23.052Z",
+      "nextAction": "",
+      "remainingWork": [],
+      "blockers": [],
+      "evidence": [
+        "docs/verification/R06.md — scoped four-entity search, regression/build and isolated browser check (2026-11-15)"
+      ],
+      "slices": [
+        {
+          "id": "R06.1",
+          "title": "Bounded workspace search API and overlay",
+          "status": "Complete",
+          "evidence": [
+            "docs/verification/R06.md — focused search test and keyboard browser flow"
+          ]
+        }
+      ],
+      "checks": {
+        "implementation": {
+          "result": "Pass",
+          "details": "Added workspace-search.ts, /api/search route, WorkspaceSearch overlay, and R04 result navigation; see docs/verification/R06.md."
+        },
+        "acceptanceTests": {
+          "result": "Pass",
+          "details": "2026-11-15 focused test finds all four types, title before body, max 20, foreign/trash exclusions; isolated browser Enter opens selected result; stale requests aborted and ignored by current-query guard."
+        },
+        "regressionTests": {
+          "result": "Pass",
+          "details": "2026-11-15 npm test: 102/102 passed."
+        },
+        "build": {
+          "result": "Pass",
+          "details": "2026-11-15 npm run build exit 0; npx tsc --noEmit exit 0."
+        },
+        "uiReview": {
+          "result": "Pass",
+          "details": "2026-11-15 isolated browser: toolbar Search trigger, grouped results, keyboard Enter, and canonical space URL verified. Overlay closes after selection."
+        },
+        "dataAndIsolation": {
+          "result": "Pass",
+          "details": "2026-11-15 temp SQLite test verified account, workspace, trash and space scoping; search reads only safe text columns and does not mutate data."
+        }
+      },
+      "history": [
+        {
+          "at": "2026-11-15T05:45:23.052Z",
+          "note": "Completed the bounded R06 first version after R04 navigation prerequisite was verified.",
+          "from": "Planned",
+          "to": "Complete",
+          "previous": {
+            "id": "R06",
+            "title": "Global workspace search",
+            "status": "Planned",
+            "owner": "",
+            "updatedAt": null,
+            "completedAt": null,
+            "nextAction": "Review prerequisites and define the first implementation slice.",
+            "remainingWork": [
+              "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+            ],
+            "blockers": [],
+            "evidence": [],
+            "slices": [],
+            "checks": {
+              "implementation": {
+                "result": "Pending",
+                "details": ""
+              },
+              "acceptanceTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "regressionTests": {
+                "result": "Pending",
+                "details": ""
+              },
+              "build": {
+                "result": "Pending",
+                "details": ""
+              },
+              "uiReview": {
+                "result": "Pending",
+                "details": ""
+              },
+              "dataAndIsolation": {
+                "result": "Pending",
+                "details": ""
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "title": "Quick capture from any screen",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R08",
+      "title": "Inbox triage with batch preview",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R09",
+      "title": "Favorites and recent work",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R10",
+      "title": "Guided onboarding and space recipes",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R11",
+      "title": "Dated daily plans",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R12",
+      "title": "Durable focus sessions and reflection",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R13",
+      "title": "Project outcomes and milestones",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R14",
+      "title": "Task dependencies and blocked work",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R15",
+      "title": "Weekly capacity planning",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R16",
+      "title": "Recurring tasks",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R17",
+      "title": "Task board and saved views",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R18",
+      "title": "Project review and archive workflow",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R19",
+      "title": "Topic and question authoring",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R20",
+      "title": "Review queue controls and session budgets",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R21",
+      "title": "Flashcards from notes and sources",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R22",
+      "title": "Weak-area and confidence dashboard",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R23",
+      "title": "Exam blueprint and study deadline planner",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R24",
+      "title": "Mistake journal and targeted retry",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R25",
+      "title": "Learning paths and prerequisite topics",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R26",
+      "title": "Teach-back rubric and revision history",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R27",
+      "title": "Source highlights and anchored annotations",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R28",
+      "title": "Source reading position and reading list",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R29",
+      "title": "Source version comparison and citation impact",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R30",
+      "title": "Research question and evidence matrix",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R31",
+      "title": "Shared tags and related-content navigation",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R32",
+      "title": "Reusable personal templates",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R33",
+      "title": "Source-grounded practice draft generator",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R34",
+      "title": "Explainable next-action suggestions",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R35",
+      "title": "Unified AI proposal review and selective apply",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R36",
+      "title": "AI run history, cost visibility, and reproducibility",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R37",
+      "title": "Local reminders and notification center",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R38",
+      "title": "Backup center and restore rehearsal",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R39",
+      "title": "Draft recovery during connection failures",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R40",
+      "title": "Installable app and explicit offline reading cache",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R41",
+      "title": "Task time-blocking through Google Calendar",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R42",
+      "title": "Syllabus and assignment import preview",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R43",
+      "title": "Learning portfolio and outcome evidence",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R44",
+      "title": "Reading and accessibility preferences across screens",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    },
+    {
+      "id": "R45",
+      "title": "Shared spaces with roles and comments",
+      "status": "Planned",
+      "owner": "",
+      "updatedAt": null,
+      "completedAt": null,
+      "nextAction": "Review prerequisites and define the first implementation slice.",
+      "remainingWork": [
+        "Implement and verify the roadmap card’s bounded first version and acceptance criteria."
+      ],
+      "blockers": [],
+      "evidence": [],
+      "slices": [],
+      "checks": {
+        "implementation": {
+          "result": "Pending",
+          "details": ""
+        },
+        "acceptanceTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "regressionTests": {
+          "result": "Pending",
+          "details": ""
+        },
+        "build": {
+          "result": "Pending",
+          "details": ""
+        },
+        "uiReview": {
+          "result": "Pending",
+          "details": ""
+        },
+        "dataAndIsolation": {
+          "result": "Pending",
+          "details": ""
+        }
+      },
+      "history": []
+    }
+  ]
+}

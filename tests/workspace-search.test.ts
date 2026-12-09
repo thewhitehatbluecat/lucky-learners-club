@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { getDb, nowIso, resetDbForTesting, uid } from "../src/lib/db.ts";
+import { ensureUserWorkspace, hashPassword } from "../src/lib/security.ts";
+import { searchWorkspace } from "../src/lib/workspace-search.ts";
+
+test("search finds all four types, ranks titles, and excludes foreign and trashed rows", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lll-search-"));
+  const prior = process.env.DATA_DIR;
+  process.env.DATA_DIR = path.join(dir, "data");
+  resetDbForTesting(path.join(dir, "test.sqlite"));
+  t.after(() => { if (prior === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = prior; fs.rmSync(dir, { recursive: true, force: true }); });
+  const db = getDb();
+  const makeUser = (email: string) => {
+    const id = uid("usr"); const now = nowIso();
+    db.prepare("INSERT INTO users (id,email,name,password_hash,timezone,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(id,email,email,hashPassword("Password123!"),"UTC",now,now);
+    return { id, workspaceId: ensureUserWorkspace(id, email) };
+  };
+  const alice = makeUser("alice@search.invalid"); const bob = makeUser("bob@search.invalid"); const now = nowIso();
+  const space = uid("sp"); const bobSpace = uid("sp"); const trashSpace = uid("sp");
+  const addSpace = (id: string, user: typeof alice, name: string, trashed: string | null = null) => db.prepare("INSERT INTO spaces (id,workspace_id,user_id,name,description,trashed_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").run(id,user.workspaceId,user.id,name,"",trashed,now,now);
+  addSpace(space,alice,"Nebula space"); addSpace(bobSpace,bob,"Nebula secret"); addSpace(trashSpace,alice,"Nebula trash",now);
+  db.prepare("INSERT INTO pages (id,workspace_id,space_id,user_id,title,plain_text,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").run(uid("pg"),alice.workspaceId,space,alice.id,"Notes","Nebula in page body",now,now);
+  db.prepare("INSERT INTO pages (id,workspace_id,space_id,user_id,title,plain_text,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").run(uid("pg"),alice.workspaceId,space,alice.id,"Nebula page","",now,now);
+  db.prepare("INSERT INTO tasks (id,workspace_id,user_id,title,description,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(uid("tsk"),alice.workspaceId,alice.id,"Nebula task","",now,now);
+  db.prepare("INSERT INTO sources (id,workspace_id,user_id,title,source_type,created_at,updated_at) VALUES (?,?,?,?,?,?,?)").run(uid("src"),alice.workspaceId,alice.id,"Nebula source","text",now,now);
+  db.prepare("INSERT INTO sources (id,workspace_id,user_id,title,source_type,trashed_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").run(uid("src"),alice.workspaceId,alice.id,"Nebula removed source","text",now,now,now);
+  db.prepare("INSERT INTO tasks (id,workspace_id,user_id,title,description,trashed_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").run(uid("tsk"),alice.workspaceId,alice.id,"Nebula removed task","",now,now,now);
+  const results = searchWorkspace(db,alice,{q:"Nebula"});
+  assert.deepEqual(new Set(results.map((item) => item.type)),new Set(["space","page","task","source"]));
+  assert.equal(results.length,5);
+  assert.equal(results.at(-1)?.title,"Notes");
+  assert.equal(results.some((item) => item.title.includes("secret") || item.title.includes("trash")),false);
+  assert.equal(searchWorkspace(db,alice,{q:"Nebula",type:"task"}).length,1);
+  assert.equal(searchWorkspace(db,alice,{q:"Nebula",spaceId:space}).some((item) => item.type === "task"),false);
+  for (let index = 0; index < 25; index++) db.prepare("INSERT INTO tasks (id,workspace_id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?,?)").run(uid("tsk"),alice.workspaceId,alice.id,`Nebula extra ${index}`,now,now);
+  assert.equal(searchWorkspace(db,alice,{q:"Nebula"}).length,20);
+  assert.throws(() => searchWorkspace(db,alice,{q:"x".repeat(101)}));
+});
