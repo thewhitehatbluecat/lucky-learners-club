@@ -3,7 +3,8 @@ set -eu
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/share/pnpm:$HOME/Library/pnpm:/usr/bin:/bin:/usr/sbin:/sbin"
 
-APP_DIR="/Users/albertbrannan/Desktop/LifeLongLearner"
+SCRIPT_DIR="${0:A:h}"
+APP_DIR="${LLC_APP_DIR:-${SCRIPT_DIR:h}}"
 PORT="${PORT:-3000}"
 URL="http://127.0.0.1:${PORT}"
 LOG_DIR="${APP_DIR}/data"

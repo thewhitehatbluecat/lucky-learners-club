@@ -1,7 +1,8 @@
 #!/bin/zsh
 set -eu
 
-APP_DIR="/Users/albertbrannan/Desktop/LifeLongLearner"
+SCRIPT_DIR="${0:A:h}"
+APP_DIR="${LLC_APP_DIR:-${SCRIPT_DIR:h}}"
 TARGET_APP="/Applications/Local Learners Club.app"
 
 chmod +x "${APP_DIR}/scripts/ensure-server.sh" "${APP_DIR}/scripts/install-mac-app.sh"

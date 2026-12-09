@@ -3,7 +3,7 @@
 For automatic selection and continuation, use [CONTINUE_ROADMAP_PROMPT.md](CONTINUE_ROADMAP_PROMPT.md). It chooses the next eligible slice using the tracker and saved handoff; no feature ID is required. The prompt below remains useful when you want a specific feature. Replace its bracketed fields for targeted use. The reusable continuation workflow supplies those values itself.
 
 ```text
-Work in /Users/albertbrannan/Desktop/LifeLongLearner.
+Work in the repository root.
 
 Implement roadmap feature [Rxx — title] from docs/FEATURE_ROADMAP.md.
 Requested slice: [the bounded first version, or one explicitly named slice].

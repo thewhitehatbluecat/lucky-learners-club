@@ -14,7 +14,7 @@ The existing `FEATURE_TRACKER.csv` describes prior delivered work. Its completio
 
 ### Repository map
 
-Paths below are relative to `/Users/albertbrannan/Desktop/LifeLongLearner`. Files marked **new** are proposed and do not exist yet.
+Paths below are relative to the repository root. Files marked **new** are proposed and do not exist yet.
 
 | Area | Existing starting points |
 |---|---|

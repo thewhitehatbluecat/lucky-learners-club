@@ -1,7 +1,8 @@
 #!/bin/zsh
 set -euo pipefail
 
-APP_DIR="/Users/albertbrannan/Desktop/LifeLongLearner"
+SCRIPT_DIR="${0:A:h}"
+APP_DIR="${LLC_APP_DIR:-${SCRIPT_DIR:h}}"
 TARGET_APP="${1:-/Applications/Local Learners Club.app}"
 SWIFT_SRC="${APP_DIR}/scripts/macos-app/LocalLearnersClubApp.swift"
 BRAND_ICON="${APP_DIR}/public/brand/app-icon-macos.png"
@@ -215,6 +216,8 @@ cat > "${TARGET_APP}/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
+
+/usr/bin/plutil -replace LLCAppDir -string "${APP_DIR}" "${TARGET_APP}/Contents/Info.plist"
 
 echo -n "APPL????" > "${TARGET_APP}/Contents/PkgInfo"
 

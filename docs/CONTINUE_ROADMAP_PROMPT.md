@@ -8,7 +8,7 @@ one bounded slice, records the result, and leaves the next run a handoff.
 
 ```text
 Continue implementing the LifeLongLearner roadmap in
-/Users/albertbrannan/Desktop/LifeLongLearner.
+the repository root.
 
 Read and follow docs/CONTINUE_ROADMAP_PROMPT.md in full. Use the canonical
 roadmap status and saved handoff to resume unfinished work or select the next

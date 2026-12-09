@@ -12,7 +12,16 @@ private let kStudioPort = 3000
 private let kStudioURL = URL(string: "http://127.0.0.1:\(kStudioPort)/")!
 private let kReaderURL = URL(string: "http://127.0.0.1:\(kStudioPort)/reader")!
 private let kCaptureAPIURL = URL(string: "http://127.0.0.1:\(kStudioPort)/api/reader/capture")!
-private let kEnsureServerScript = "/Users/albertbrannan/Desktop/LifeLongLearner/scripts/ensure-server.sh"
+private let kAppDir: String = {
+  if let envDir = ProcessInfo.processInfo.environment["LLC_APP_DIR"], !envDir.isEmpty {
+    return envDir
+  }
+  if let plistDir = Bundle.main.object(forInfoDictionaryKey: "LLCAppDir") as? String, !plistDir.isEmpty {
+    return plistDir
+  }
+  return FileManager.default.currentDirectoryPath
+}()
+private let kEnsureServerScript = "\(kAppDir)/scripts/ensure-server.sh"
 
 // Carbon global hotkey signature ("LLCR") & IDs:
 // 1 = Option + Command + X (Crosshair Screen Capture + OCR)
@@ -1156,7 +1165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
           } else {
             let errHTML = kSplashHTML.replacingOccurrences(
               of: "Setting up your study studio &amp; local AI buddy.",
-              with: "Could not start local server on port 3000. Check ~/Desktop/LifeLongLearner/data/app-server.log and press ⌘R to retry."
+              with: "Could not start local server on port 3000. Check \(kAppDir)/data/app-server.log and press ⌘R to retry."
             )
             self.webView.loadHTMLString(errHTML, baseURL: nil)
           }
