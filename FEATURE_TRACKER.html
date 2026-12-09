@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeLongLearner — Workable Feature Tracker Spreadsheet</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #171a23;
+      --surface-2: #1f2430;
+      --border: #2c3344;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --gray: #6e7681;
+      --purple: #bc8cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      min-width: 120px;
+    }
+    .stat-value { font-size: 1.35rem; font-weight: 700; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    input[type="search"], select, button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.875rem;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: var(--surface-2); border-color: var(--accent); }
+    button.primary { background: #1f6feb; border-color: #388bfd; color: #fff; }
+    button.primary:hover { background: #388bfd; }
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.25s ease;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      user-select: none;
+    }
+    tr:hover td { background: rgba(88, 166, 255, 0.04); }
+    td[contenteditable="true"]:focus {
+      outline: 2px solid var(--accent);
+      background: var(--surface-2);
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .status-Completed { background: rgba(63, 185, 80, 0.18); color: var(--green); border: 1px solid rgba(63, 185, 80, 0.4); }
+    .status-In-Progress { background: rgba(210, 153, 34, 0.18); color: var(--yellow); border: 1px solid rgba(210, 153, 34, 0.4); }
+    .status-Pending { background: rgba(110, 118, 129, 0.18); color: var(--muted); border: 1px solid rgba(110, 118, 129, 0.4); }
+    .milestone-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.75rem;
+      background: rgba(188, 140, 255, 0.15);
+      color: var(--purple);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LifeLongLearner — Feature & Acceptance Criteria Spreadsheet</h1>
+      <div class="subtitle">Editable workbook synced with FEATURE_TRACKER.csv. Double-click any cell to edit, filter by milestone/status, or export CSV.</div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" id="searchInput" placeholder="Filter features, descriptions, AC refs..." style="min-width: 260px;" />
+    <select id="milestoneFilter">
+      <option value="ALL">All Milestones</option>
+      <option value="M0">M0 — Project Management</option>
+      <option value="M1">M1 — Reliable Workspace</option>
+      <option value="M2">M2 — Research Loop</option>
+      <option value="M3">M3 — Useful Workflows</option>
+      <option value="M4">M4 — Extended Studio & Integrations</option>
+    </select>
+    <select id="statusFilter">
+      <option value="ALL">All Statuses</option>
+      <option value="Completed">Completed</option>
+      <option value="In Progress">In Progress</option>
+      <option value="Pending">Pending</option>
+    </select>
+    <button onclick="addRow()">+ Add Feature Row</button>
+    <button class="primary" onclick="exportCSV()">Export FEATURE_TRACKER.csv</button>
+    <button onclick="resetDefault()">Reset to Canonical Build State</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 75px;">ID</th>
+          <th style="width: 85px;">Milestone</th>
+          <th style="width: 145px;">Category</th>
+          <th style="width: 220px;">Feature</th>
+          <th>Description</th>
+          <th style="width: 135px;">Status</th>
+          <th style="width: 115px;">AC Ref</th>
+          <th style="width: 240px;">Verification Notes</th>
+        </tr>
+      </thead>
+      <tbody id="sheetBody"></tbody>
+    </table>
+  </div>
+
+  <script id="initialDataScript">
+    const INITIAL_DATA = [
+      { id: "F-001", milestone: "M0", category: "Project Management", feature: "Feature Tracker Spreadsheet", description: "Create and maintain a workable spreadsheet (CSV + interactive HTML) to track all features and acceptance criteria until completion.", status: "Completed", ac: "N/A", notes: "Created FEATURE_TRACKER.csv and FEATURE_TRACKER.html with live filtering/editing/export and scripts/sync-tracker.ts" },
+      { id: "F-002", milestone: "M1", category: "Architecture & Storage", feature: "Database Schema & Migrations", description: "Durable SQLite relational store with full-text search (FTS5)", status: " vector embeddings storage", ac: " immutable SourceVersions", notes: " and local object storage for files." },
+      { id: "F-003", milestone: "M1", category: "Auth & Security", feature: "Authentication & Multi-Account Isolation", description: "User authentication (login/register/session)", status: " workspace ownership paths", ac: " and strict server-side authorization isolating accounts across files/search/citations/jobs.", notes: "Completed" },
+      { id: "F-004", milestone: "M1", category: "Core Models", feature: "Spaces & Starter Templates", description: "Workspace containing Spaces with 4 starter templates: Study & Research", status: " YouTube Studio", ac: " Personal Projects", notes: " Coding Projects." },
+      { id: "F-005", milestone: "M1", category: "Navigation & Screens", feature: "Responsive Layout & Persisted Navigation", description: "Desktop-first collapsible sidebar", status: " central work area", ac: " optional right-hand AI/source panel", notes: " mobile panel switching" },
+      { id: "F-006", milestone: "M1", category: "Screens", feature: "Today Screen", description: "Resume last session", status: " choose up to 3 priorities", ac: " see next due review", notes: " start 10/15/25-min focus timer with pause" },
+      { id: "F-007", milestone: "M1", category: "Screens", feature: "Inbox Screen", description: "Quick text capture", status: " file drop", ac: " link capture", notes: " and AI/rule-assisted organization suggestions to assign to a Space without silently moving items." },
+      { id: "F-008", milestone: "M1", category: "Editor", feature: "Rich Block Page Editor & Autosave", description: "Nested pages", status: " headings", ac: " text", notes: " lists" },
+      { id: "F-009", milestone: "M1", category: "Collections", feature: "Structured Collections & Views", description: "Typed properties (text", status: " number", ac: " date", notes: " status" },
+      { id: "F-010", milestone: "M1", category: "Tasks", feature: "Canonical Tasks & Step Breakdown", description: "Actionable tasks linked to Spaces/Pages/Artifacts", status: " 10-25 min step breakdown", ac: " preserved identity across multiple linked pages.", notes: "Completed" },
+      { id: "F-011", milestone: "M1", category: "Portability", feature: "Workspace Export", description: " Import & Deletion", status: "App-native JSON/ZIP backup export & reimport preserving hierarchy/relations/files/task layouts", ac: " Markdown/CSV exports", notes: " recoverable trash vs permanent deletion propagating to chunks/vectors." },
+      { id: "F-012", milestone: "M2", category: "Ingestion", feature: "Multi-Format Source Ingestion & Versioning", description: "Support PDF (extractable text vs OCR-required detection)", status: " Markdown", ac: " TXT", notes: " pasted text" },
+      { id: "F-013", milestone: "M2", category: "Jobs", feature: "Async Retryable Ingestion Queue", description: "State machine (queued -> extracting -> indexing -> ready / partial / failed)", status: " SHA-256 content deduplication", ac: " idempotent retry without duplicate records.", notes: "Completed" },
+      { id: "F-014", milestone: "M2", category: "Retrieval", feature: "Scoped Hybrid Retrieval & Prompt-Injection Defense", description: "Application-owned FTS + vector retrieval with stable evidence IDs", status: " strict Space/selection scoping", ac: " local-only Space enforcement", notes: " untrusted data sanitization." },
+      { id: "F-015", milestone: "M2", category: "AI Providers", feature: "Multi-Provider Adapter (Gemini", description: " Claude", status: " GLM", ac: " Local Ollama)", notes: "Streaming generation" },
+      { id: "F-016", milestone: "M2", category: "Research Chat", feature: "Three-Mode Source-Based Chat & Citation Verification", description: "Sources Only (identifies gaps)", status: " Sources + Explanation", ac: " and Brainstorm modes. Verifies quotes/IDs", notes: " flags conflicts between sources" },
+      { id: "F-017", milestone: "M2", category: "Outputs", feature: "Save Outputs with Provenance", description: "Save chat responses or generated drafts (summaries", status: " glossaries", ac: " study guides", notes: " outlines) as Notes" },
+      { id: "F-018", milestone: "M3", category: "Study System", feature: "6-Step Study Loop & Deterministic Spaced Repetition", description: "Learn -> Explain -> Connect -> Practice (server-side answer key until submit) -> Review (misconception vs careless) -> Recall. Timezone-aware due dates", status: " print/MD exports.", ac: "Completed", notes: "AC-7" },
+      { id: "F-019", milestone: "M3", category: "YouTube Studio", feature: "YouTube Production Workflow & Metadata Drafting", description: "8 customizable stages (Idea to Published)", status: " long-form/Shorts", ac: " series linking", notes: " script/shot-list/chapters/thumbnail brief editor" },
+      { id: "F-020", milestone: "M3", category: "Projects", feature: "Personal & Coding Project Planner + Handoff Export", description: "Personal project outcomes/milestones/next actions; Coding project stories/requirements/acceptance criteria/architecture/risks and readable Coding-Agent Handoff Markdown export.", status: "Completed", ac: "AC-9", notes: "Verified in src/lib/workflows.ts and AC-9 test" },
+      { id: "F-021", milestone: "M3", category: "Agents", feature: "Bounded Agent Presets & Reviewable Workspace Proposals", description: "5 presets (Research Assistant", status: " Study Coach", ac: " Content Planner", notes: " Project Planner" },
+      { id: "F-022", milestone: "M3", category: "Governance", feature: "Usage", description: " Cost Caps & Privacy Controls", status: "Usage tracking by provider/activity", ac: " labeled cost estimates with pricing dates", notes: " configurable app spending caps" },
+      { id: "F-023", milestone: "M3", category: "Verification", feature: "Comprehensive E2E Verification Suite", description: "Automated integration test suite verifying all 15 Acceptance Criteria + 10 specialized feature test suites + seed command + documentation.", status: "Completed", ac: "AC-1 to AC-15", notes: "All 50 test assertions across 11 test files pass via pnpm test" },
+      { id: "F-024", milestone: "M4", category: "Research Chat", feature: "Safe GFM Markdown & Evidence Reference Rendering", description: "Render structured Markdown", status: " tables", ac: " code blocks", notes: " and citation references via MarkdownContent.tsx while blocking raw HTML" },
+      { id: "F-025", milestone: "M4", category: "Ingestion", feature: "Public YouTube Caption Ingestion & URL Normalization", description: "Normalize YouTube watch/short/live/youtu.be URLs", status: " fetch public captions with timestamps via youtube-transcript-plus with SSRF/size/timeout guards", ac: " deduplicate across Spaces", notes: " and fall back to recoverable 'Transcript needed' bookmarks." },
+      { id: "F-026", milestone: "M4", category: "Sources", feature: "Compact Source Library & Space Link Management", description: "Compact/comfortable searchable Source Library and per-Space source lists with type/status/unlinked filters", status: " sorting", ac: " pagination", notes: " and active Space link management excluding trashed/foreign scopes." },
+      { id: "F-027", milestone: "M4", category: "AI Providers", feature: "Anthropic / Claude Messages API Adapter", description: "Server-side Anthropic Claude adapter (claude-sonnet-4-6 default) with system prompt separation", status: " text block parsing", ac: " connection testing", notes: " and honest error handling." },
+      { id: "F-028", milestone: "M4", category: "Reader & Accessibility", feature: "Read Aloud Workspace & Multi-Provider AI Speech", description: "Dedicated /reader page with PDF/TXT/MD text extraction", status: " sentence-aware chunking (read-aloud.ts)", ac: " browser speech synthesis", notes: " OpenAI TTS (gpt-4o-mini-tts)" },
+      { id: "F-029", milestone: "M4", category: "Integrations", feature: "Google Calendar OAuth & Event Management", description: "Per-account encrypted OAuth 2.0 token storage (google_calendar_connections)", status: " automatic token refresh", ac: " upcoming event browsing", notes: " and timed event creation" },
+      { id: "F-030", milestone: "M4", category: "Personalization", feature: "Account Personalization & Résumé Import", description: "Per-account profile (user_personalization) with background", status: " goals", ac: " preferences", notes: " certifications" },
+      { id: "F-031", milestone: "M4", category: "Editor & Tasks", feature: "Multi-Column Block & Task Grid Layouts", description: "Drag-and-drop and keyboard-accessible reordering", status: " side-drop column pairing", ac: " and full/half/third width controls (12/6/4) for Page blocks (PageEditor.tsx) and per-Space Task grids (TaskGrid.tsx", notes: " task_grid_layouts)." },
+      { id: "F-032", milestone: "M4", category: "Agents", feature: "Guided Space Name & Description Proposals", description: "Assistant 'Edit this space' guided task generating reviewable Apply/Discard name and description proposals (space-edit.ts) with concurrency checks preventing overwrites if the Space changed since generation.", status: "Completed", ac: "AC-10", notes: "Verified in src/lib/space-edit.ts" },
+      { id: "F-033", milestone: "M4", category: "Integrations", feature: "Left-Column X, YouTube & WhatsApp Pop-up Publishers", description: "Dedicated left-sidebar launchers and pop-up modal boxes for X (post/thread via X API v2), YouTube (multipart video upload & metadata via YouTube Data API v3), and WhatsApp (Cloud API messaging) with encrypted per-account tokens and workspace drafts.", status: "Completed", ac: "AC-8; AC-11", notes: "Verified in src/lib/social-integrations.ts, src/components/SocialPublisherModal.tsx, and tests/social-integrations.test.ts" },
+      { id: "F-034", milestone: "M4", category: "Research Chat", feature: "Assistant Message Edit & Re-send", description: "Inline Edit and Re-send controls on Assistant chat messages and Guided task goals, rewinding downstream conversation turns cleanly before regenerating.", status: "Completed", ac: "AC-2; AC-5", notes: "Verified in src/lib/chat-messages.ts, src/components/RightWorkspacePanel.tsx, and tests/chat-edit.test.ts" },
+      { id: "F-035", milestone: "M4", category: "Research Chat", feature: "Documentation-Grounded Brainstorming & YouTube Script Studio", description: "Revised Brainstorm + Docs mode, creative/script meta-prompt retrieval fallback, one-click YouTube Script / Video Hooks / Creative Angles generators, Save as YouTube Script pipeline action, and YouTube Script & Creative Studio guided preset with verified [EV-xxx] documentation citations.", status: "Completed", ac: "AC-2; AC-6; AC-8", notes: "Verified in src/lib/retrieval.ts, src/lib/providers.ts, src/app/api/chat/route.ts, src/lib/workflows.ts, src/components/RightWorkspacePanel.tsx, and tests/brainstorm-docs.test.ts" }
+    ];
+  </script>
+
+  <script>
+    const STORAGE_KEY = "lifelonglearner_feature_tracker_v2";
+    let rows = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || structuredClone(INITIAL_DATA);
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+      renderStats();
+    }
+
+    function renderStats() {
+      const total = rows.length;
+      const completed = rows.filter(r => r.status === "Completed").length;
+      const inProgress = rows.filter(r => r.status === "In Progress").length;
+      const pending = rows.filter(r => r.status === "Pending").length;
+      const pct = total ? Math.round((completed / total) * 100) : 0;
+
+      document.getElementById("progressFill").style.width = pct + "%";
+      document.getElementById("stats").innerHTML = `
+        <div class="stat-card"><div class="stat-value">${pct}%</div><div class="stat-label">Completion</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--green)">${completed}</div><div class="stat-label">Completed</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--yellow)">${inProgress}</div><div class="stat-label">In Progress</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--muted)">${pending}</div><div class="stat-label">Pending</div></div>
+        <div class="stat-card"><div class="stat-value">${total}</div><div class="stat-label">Total Features</div></div>
+      `;
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      const m = document.getElementById("milestoneFilter").value;
+      const s = document.getElementById("statusFilter").value;
+
+      const tbody = document.getElementById("sheetBody");
+      tbody.innerHTML = "";
+
+      rows.forEach((row, idx) => {
+        if (m !== "ALL" && row.milestone !== m) return;
+        if (s !== "ALL" && row.status !== s) return;
+        if (q && !(row.id + row.category + row.feature + row.description + row.ac + row.notes).toLowerCase().includes(q)) return;
+
+        const tr = document.createElement("tr");
+        const statusClass = "status-" + row.status.replace(/\s+/g, "-");
+        tr.innerHTML = `
+          <td contenteditable="true" onblur="updateCell(${idx}, 'id', this.innerText)">${row.id}</td>
+          <td><span class="milestone-pill" contenteditable="true" onblur="updateCell(${idx}, 'milestone', this.innerText)">${row.milestone}</span></td>
+          <td contenteditable="true" onblur="updateCell(${idx}, 'category', this.innerText)">${row.category}</td>
+          <td contenteditable="true" style="font-weight:600" onblur="updateCell(${idx}, 'feature', this.innerText)">${row.feature}</td>
+          <td contenteditable="true" onblur="updateCell(${idx}, 'description', this.innerText)">${row.description}</td>
+          <td>
+            <select class="badge ${statusClass}" onchange="updateStatus(${idx}, this.value)">
+              <option value="Completed" ${row.status === "Completed" ? "selected" : ""}>Completed</option>
+              <option value="In Progress" ${row.status === "In Progress" ? "selected" : ""}>In Progress</option>
+              <option value="Pending" ${row.status === "Pending" ? "selected" : ""}>Pending</option>
+            </select>
+          </td>
+          <td contenteditable="true" onblur="updateCell(${idx}, 'ac', this.innerText)">${row.ac}</td>
+          <td contenteditable="true" onblur="updateCell(${idx}, 'notes', this.innerText)">${row.notes}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      renderStats();
+    }
+
+    function updateCell(idx, field, value) {
+      rows[idx][field] = value.trim();
+      save();
+    }
+
+    function updateStatus(idx, value) {
+      rows[idx].status = value;
+      save();
+      renderTable();
+    }
+
+    function addRow() {
+      const nextNum = String(rows.length + 1).padStart(3, "0");
+      rows.push({
+        id: `F-${nextNum}`,
+        milestone: "M3",
+        category: "Custom",
+        feature: "New Feature",
+        description: "Click to edit description",
+        status: "Pending",
+        ac: "N/A",
+        notes: ""
+      });
+      save();
+      renderTable();
+    }
+
+    function resetDefault() {
+      localStorage.removeItem(STORAGE_KEY);
+      rows = structuredClone(INITIAL_DATA);
+      renderTable();
+    }
+
+    function exportCSV() {
+      const headers = ["ID","Milestone","Category","Feature","Description","Status","Acceptance_Criteria_Ref","Verification_Notes"];
+      const escape = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+      const lines = [
+        headers.join(","),
+        ...rows.map(r => [r.id, r.milestone, r.category, r.feature, r.description, r.status, r.ac, r.notes].map(escape).join(","))
+      ];
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "FEATURE_TRACKER.csv";
+      a.click();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderTable);
+    document.getElementById("milestoneFilter").addEventListener("change", renderTable);
+    document.getElementById("statusFilter").addEventListener("change", renderTable);
+    renderTable();
+  </script>
+</body>
+</html>

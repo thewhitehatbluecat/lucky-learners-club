@@ -1,0 +1,39 @@
+# Dependencies & package manager stores
+/node_modules
+/.pnpm-store
+/.pnp
+.pnp.*
+
+# Next.js & TypeScript build outputs
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# Local runtime data, SQLite databases, media storage, caches & logs
+/data/
+/logs/
+/backups/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.log
+*.pid
+*.orig
+
+# Environment files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Testing & coverage
+/coverage
+
+# OS & editor files
+.DS_Store
+*.pem
+.vscode/*
+!.vscode/extensions.json
+.idea/

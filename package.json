@@ -1,0 +1,35 @@
+{
+  "name": "lifelonglearner",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Local Learners Club (LLC) — 3-pane local Gemma Notebook Studio for Desktop files, PDFs, YouTube transcripts, notes, and active-recall quizzes.",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "db:migrate": "node --experimental-strip-types scripts/migrate.ts",
+    "db:seed": "node --experimental-strip-types scripts/seed.ts",
+    "db:status": "node --experimental-strip-types scripts/migration-status.ts",
+    "app:install": "zsh scripts/install-mac-app.sh",
+    "test": "node --experimental-strip-types --test tests/notebook-studio.test.ts tests/response-formatting.test.mjs tests/personalization.test.ts tests/source-links.test.ts tests/youtube-source.test.ts tests/read-aloud.test.ts tests/citation-format.test.ts tests/migrations.test.ts tests/schema-diagnostics.test.ts tests/workspace-search.test.ts tests/reading-progress.test.ts tests/transcribe.test.ts tests/gemini-tts.test.ts tests/note-properties.test.ts tests/screen-capture.test.ts tests/context-and-topics.test.ts tests/gemini-image.test.ts tests/audio-overview.test.ts tests/spaced-repetition.test.ts"
+  },
+  "dependencies": {
+    "katex": "^0.19.1",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.2",
+    "pdf-parse": "^1.1.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "youtube-transcript-plus": "^2.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "^5.8.3"
+  }
+}
