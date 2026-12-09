@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resolveRequestUser } from "@/lib/request-auth";
+import { requireRequestUser } from "@/lib/request-auth";
 import { getDb, nowIso, uid } from "@/lib/db";
 import { getGeminiTtsCredentials } from "@/lib/gemini-tts";
 import {
@@ -24,7 +24,9 @@ function resolveNoteCategory(template: NoteSummaryTemplate): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const { user, attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
 
     const formData = await req.formData();
     const file = formData.get("file");

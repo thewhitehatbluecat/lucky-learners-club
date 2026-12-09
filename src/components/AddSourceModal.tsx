@@ -36,6 +36,7 @@ export interface NoteSourceOption {
 
 interface AddSourceModalProps {
   open: boolean;
+  canUseDesktop?: boolean;
   notebookId: string;
   notebookName: string;
   notes?: NoteSourceOption[];
@@ -52,6 +53,7 @@ function formatBytes(bytes: number): string {
 
 export default function AddSourceModal({
   open,
+  canUseDesktop = false,
   notebookId,
   notebookName,
   notes = [],
@@ -59,7 +61,9 @@ export default function AddSourceModal({
   onClose,
   onSourceAdded,
 }: AddSourceModalProps) {
-  const [tab, setTab] = useState<"desktop" | "upload" | "notes" | "youtube" | "paste">("desktop");
+  const [tab, setTab] = useState<"desktop" | "upload" | "notes" | "youtube" | "paste">(
+    canUseDesktop ? "desktop" : "upload"
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [noteQuery, setNoteQuery] = useState("");
@@ -89,6 +93,7 @@ export default function AddSourceModal({
   const [pasteContent, setPasteContent] = useState("");
 
   async function loadDesktopDir(dir?: string) {
+    if (!canUseDesktop) return;
     setLoadingDir(true);
     setError("");
     try {
@@ -112,10 +117,15 @@ export default function AddSourceModal({
   }
 
   useEffect(() => {
-    if (open && tab === "desktop") {
+    if (!open) return;
+    if (!canUseDesktop && tab === "desktop") {
+      setTab("upload");
+      return;
+    }
+    if (canUseDesktop && tab === "desktop") {
       void loadDesktopDir(currentDir || undefined);
     }
-  }, [open, tab]);
+  }, [open, tab, canUseDesktop]);
 
   if (!open) return null;
 
@@ -314,7 +324,11 @@ export default function AddSourceModal({
         <header className="studio-modal-header">
           <div>
             <h2>Add source to {notebookName}</h2>
-            <p>Reference a file directly on your Desktop, upload a document, or pull a YouTube transcript.</p>
+            <p>
+              {canUseDesktop
+                ? "Reference a file directly on your Desktop, upload a document, or pull a YouTube transcript."
+                : "Upload a document, link a note, pull a YouTube transcript, or paste text."}
+            </p>
           </div>
           <button type="button" className="btn-ghost" onClick={onClose} disabled={busy} aria-label="Close">
             <X size={18} />
@@ -322,18 +336,20 @@ export default function AddSourceModal({
         </header>
 
         <div className="studio-tab-pills" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "desktop"}
-            className={tab === "desktop" ? "is-active" : ""}
-            onClick={() => {
-              setError("");
-              setTab("desktop");
-            }}
-          >
-            <HardDrive size={15} /> Desktop File
-          </button>
+          {canUseDesktop && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "desktop"}
+              className={tab === "desktop" ? "is-active" : ""}
+              onClick={() => {
+                setError("");
+                setTab("desktop");
+              }}
+            >
+              <HardDrive size={15} /> Desktop File
+            </button>
+          )}
           <button
             type="button"
             role="tab"
@@ -390,7 +406,7 @@ export default function AddSourceModal({
           </div>
         )}
 
-        {tab === "desktop" && (
+        {canUseDesktop && tab === "desktop" && (
           <div className="studio-modal-body">
             <p className="studio-hint">
               Connect a PDF, Markdown (<code>.md</code>), Text (<code>.txt</code>), or Transcript (<code>.srt</code>/<code>.vtt</code>) file right where it lives on your Mac—no duplicate copies created.

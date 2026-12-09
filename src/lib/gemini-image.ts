@@ -28,19 +28,42 @@ export function isValidStudioImageId(id: string): boolean {
   return SAFE_IMAGE_ID_RE.test(id);
 }
 
-export function getImagesStorageDir(): string {
-  const dir = path.join(getStorageDir(), "images");
+function sanitizeUserDir(userId: string): string {
+  const cleaned = String(userId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!cleaned) {
+    throw new Error("Invalid user storage identifier.");
+  }
+  return cleaned;
+}
+
+export function getImagesStorageDir(userId?: string): string {
+  const dir = userId
+    ? path.join(getStorageDir(), "users", sanitizeUserDir(userId), "images")
+    : path.join(getStorageDir(), "images");
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
   return dir;
 }
 
-export function resolveStudioImagePath(imageId: string): string | null {
+export function resolveStudioImagePath(
+  imageId: string,
+  userId?: string,
+  includeLegacy = false
+): string | null {
   if (!isValidStudioImageId(imageId)) return null;
-  const dir = getImagesStorageDir();
+  if (userId) {
+    const userDir = getImagesStorageDir(userId);
+    for (const ext of [".png", ".jpg", ".webp"]) {
+      const candidate = path.join(userDir, `${imageId}${ext}`);
+      if (fs.existsSync(candidate)) return candidate;
+    }
+    if (!includeLegacy) return null;
+  }
+
+  const legacyDir = getImagesStorageDir();
   for (const ext of [".png", ".jpg", ".webp"]) {
-    const candidate = path.join(dir, `${imageId}${ext}`);
+    const candidate = path.join(legacyDir, `${imageId}${ext}`);
     if (fs.existsSync(candidate)) return candidate;
   }
   return null;
@@ -175,6 +198,7 @@ export function extractImageFromInteractionResponse(data: ImageInteractionShape)
 
 export async function generateStudioVisualWithGemini(params: {
   workspaceId: string;
+  userId?: string;
   prompt: string;
   noteTitle?: string;
   noteExcerpt?: string;
@@ -242,7 +266,7 @@ export async function generateStudioVisualWithGemini(params: {
     ? ".webp"
     : ".png";
 
-  const dir = getImagesStorageDir();
+  const dir = getImagesStorageDir(params.userId);
   fs.writeFileSync(path.join(dir, `${imageId}${ext}`), extracted.bytes);
 
   const createdAt = nowIso();
@@ -270,8 +294,11 @@ export async function generateStudioVisualWithGemini(params: {
   return meta;
 }
 
-export function listRecentStudioImages(limit = 12): GeneratedStudioImage[] {
-  const dir = getImagesStorageDir();
+function readImagesFromDir(
+  dir: string,
+  userId: string | undefined,
+  includeLegacy: boolean
+): GeneratedStudioImage[] {
   try {
     const files = fs
       .readdirSync(dir)
@@ -280,15 +307,38 @@ export function listRecentStudioImages(limit = 12): GeneratedStudioImage[] {
     for (const f of files) {
       try {
         const parsed = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as GeneratedStudioImage;
-        if (parsed?.id && resolveStudioImagePath(parsed.id)) {
+        if (parsed?.id && resolveStudioImagePath(parsed.id, userId, includeLegacy)) {
           items.push(parsed);
         }
       } catch {
         // skip corrupt metadata
       }
     }
-    return items.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0, limit);
+    return items;
   } catch {
     return [];
   }
+}
+
+export function listRecentStudioImages(
+  limit = 12,
+  userId?: string,
+  includeLegacy = false
+): GeneratedStudioImage[] {
+  const byId = new Map<string, GeneratedStudioImage>();
+  if (userId) {
+    for (const item of readImagesFromDir(getImagesStorageDir(userId), userId, includeLegacy)) {
+      byId.set(item.id, item);
+    }
+  }
+  if (!userId || includeLegacy) {
+    for (const item of readImagesFromDir(getImagesStorageDir(), userId, !userId || includeLegacy)) {
+      if (!byId.has(item.id)) {
+        byId.set(item.id, item);
+      }
+    }
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+    .slice(0, limit);
 }

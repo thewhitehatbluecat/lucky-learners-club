@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resolveRequestUser } from "@/lib/request-auth";
+import { canUseHostDesktopFeatures } from "@/lib/auth";
+import { requireRequestUser } from "@/lib/request-auth";
 import { ingestSource, retryIngestionJob, type IngestSourceInput } from "@/lib/ingestion";
 import { importYoutubeSource, YoutubeInputError } from "@/lib/youtube-source";
 import { connectOrSyncLocalSourceFile } from "@/lib/desktop-files";
@@ -7,7 +8,9 @@ import { getDb, nowIso, uid } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
   try {
-    const { user, attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
     const sourceId = req.nextUrl.searchParams.get("sourceId");
     if (!sourceId) {
       return attachCookie(NextResponse.json({ error: "sourceId is required." }, { status: 400 }));
@@ -43,7 +46,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { user, attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
 
     const contentType = req.headers.get("content-type") || "";
     if (contentType.includes("multipart/form-data")) {
@@ -90,6 +95,14 @@ export async function POST(req: NextRequest) {
     const action = String(body.action || "ingest");
 
     if (action === "connect_local_file" || action === "sync_local_file") {
+      if (!canUseHostDesktopFeatures(user)) {
+        return attachCookie(
+          NextResponse.json(
+            { error: "Connecting or syncing host Desktop files is restricted to administrators." },
+            { status: 403 }
+          )
+        );
+      }
       const filePath = String(body.filePath || "").trim();
       const spaceIds = Array.isArray(body.spaceIds)
         ? body.spaceIds.map(String)

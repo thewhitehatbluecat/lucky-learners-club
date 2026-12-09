@@ -16,17 +16,20 @@ import {
   streamSynthesizeWithGeminiTts,
   synthesizeWithGeminiTts,
 } from "@/lib/gemini-tts";
-import { resolveRequestUser } from "@/lib/request-auth";
+import { requireRequestUser } from "@/lib/request-auth";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
 export async function GET(req: NextRequest) {
+  const auth = await requireRequestUser(req);
+  if (!auth.ok) return auth.response;
+
   // ?warm=1 → start the persistent QwenTTS server and preload the model in the background
   if (req.nextUrl.searchParams.get("warm") === "1") {
     void warmQwenTts();
   }
-  const [status, auth] = await Promise.all([checkQwenTtsStatus(), resolveRequestUser(req)]);
+  const status = await checkQwenTtsStatus();
   const gemini = getGeminiTtsStatus(auth.user.workspaceId);
   return auth.attachCookie(
     NextResponse.json(
@@ -44,7 +47,9 @@ export async function GET(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const { user, attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
     const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action || "save");
 
@@ -114,6 +119,10 @@ export async function PUT(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user } = auth;
+
     const body = (await req.json()) as Record<string, unknown>;
     const text = String(body.text || "").trim();
     const rawVoice = body.voice ? String(body.voice).trim() : DEFAULT_QWEN_VOICE;
@@ -130,7 +139,6 @@ export async function POST(req: NextRequest) {
     }
 
     if (provider === "gemini") {
-      const { user } = await resolveRequestUser(req);
       const creds = getGeminiTtsCredentials(user.workspaceId);
       if (!creds.apiKey) {
         return NextResponse.json(

@@ -1,3 +1,4 @@
+import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import {
   formatFriendlyPath,
@@ -6,27 +7,45 @@ import {
   switchConnectedDatabase,
 } from "@/lib/db";
 import { browseDesktopDirectory, connectOrSyncLocalSourceFile } from "@/lib/desktop-files";
-import { getAuthUserFromRequest } from "@/lib/security";
+import { canUseHostDesktopFeatures, isLocalAutoLoginEnabled } from "@/lib/auth";
+import {
+  clearSessionCookie,
+  requireRequestUser,
+  setSessionCookie,
+} from "@/lib/request-auth";
 import { ensureDemoUserAndSeed } from "@/lib/seed-data";
-import path from "node:path";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireRequestUser(req);
+  if (!auth.ok) return auth.response;
+
+  if (!canUseHostDesktopFeatures(auth.user)) {
+    return auth.attachCookie(
+      NextResponse.json(
+        { error: "Host Desktop file access is restricted to administrators." },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      )
+    );
+  }
+
   try {
     const dir = req.nextUrl.searchParams.get("dir") || undefined;
     const listing = browseDesktopDirectory(dir);
     const activeDb = getDatabasePath();
     const defaultDb = getDefaultDatabasePath();
 
-    return NextResponse.json(
-      {
-        ...listing,
-        dbConnection: {
-          dbPath: activeDb,
-          friendlyPath: formatFriendlyPath(activeDb),
-          isDefault: path.resolve(activeDb) === path.resolve(defaultDb),
+    return auth.attachCookie(
+      NextResponse.json(
+        {
+          ...listing,
+          dbConnection: {
+            dbPath: activeDb,
+            friendlyPath: formatFriendlyPath(activeDb),
+            isDefault: path.resolve(activeDb) === path.resolve(defaultDb),
+          },
         },
-      },
-      { headers: { "Cache-Control": "no-store" } }
+        { headers: { "Cache-Control": "no-store" } }
+      )
     );
   } catch (err) {
     return NextResponse.json(
@@ -37,6 +56,18 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireRequestUser(req);
+  if (!auth.ok) return auth.response;
+
+  if (!canUseHostDesktopFeatures(auth.user)) {
+    return auth.attachCookie(
+      NextResponse.json(
+        { error: "Host Desktop file access is restricted to administrators." },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      )
+    );
+  }
+
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action || "");
@@ -44,30 +75,31 @@ export async function POST(req: NextRequest) {
     if (action === "connect_database") {
       const rawPath = body.dbPath ? String(body.dbPath).trim() : null;
       const switched = switchConnectedDatabase(rawPath);
-      const seeded = await ensureDemoUserAndSeed();
+
+      if (isLocalAutoLoginEnabled()) {
+        const seeded = await ensureDemoUserAndSeed();
+        const res = NextResponse.json({
+          ok: true,
+          dbConnection: switched,
+          user: seeded.user,
+          message: switched.isDefault
+            ? "Connected to default studio database."
+            : `Connected to database at ${switched.friendlyPath}.`,
+        });
+        setSessionCookie(res, seeded.token, req);
+        return res;
+      }
+
       const res = NextResponse.json({
         ok: true,
         dbConnection: switched,
-        user: seeded.user,
+        requiresRelogin: true,
         message: switched.isDefault
-          ? "Connected to default studio database."
-          : `Connected to database at ${switched.friendlyPath}.`,
+          ? "Connected to default studio database. Please sign in to continue."
+          : `Connected to database at ${switched.friendlyPath}. Please sign in to continue.`,
       });
-      res.cookies.set("lll_session", seeded.token, {
-        httpOnly: false,
-        path: "/",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 30,
-      });
+      clearSessionCookie(res, req);
       return res;
-    }
-
-    let user = getAuthUserFromRequest(req);
-    let newToken = "";
-    if (!user) {
-      const demo = await ensureDemoUserAndSeed();
-      user = demo.user;
-      newToken = demo.token;
     }
 
     if (action === "connect_source_file") {
@@ -77,27 +109,20 @@ export async function POST(req: NextRequest) {
       const refreshSourceId = body.refreshSourceId ? String(body.refreshSourceId).trim() : undefined;
 
       const result = await connectOrSyncLocalSourceFile({
-        workspaceId: user.workspaceId,
-        userId: user.id,
+        workspaceId: auth.user.workspaceId,
+        userId: auth.user.id,
         filePath,
         title,
         spaceIds: notebookId ? [notebookId] : [],
         refreshSourceId,
       });
 
-      const res = NextResponse.json({ ok: true, ...result });
-      if (newToken) {
-        res.cookies.set("lll_session", newToken, {
-          httpOnly: false,
-          path: "/",
-          sameSite: "lax",
-          maxAge: 60 * 60 * 24 * 30,
-        });
-      }
-      return res;
+      return auth.attachCookie(NextResponse.json({ ok: true, ...result }));
     }
 
-    return NextResponse.json({ error: `Unknown desktop action: ${action}` }, { status: 400 });
+    return auth.attachCookie(
+      NextResponse.json({ error: `Unknown desktop action: ${action}` }, { status: 400 })
+    );
   } catch (err) {
     return NextResponse.json(
       { error: (err as Error).message || "Desktop file request failed." },

@@ -3,13 +3,16 @@ import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, getStorageDir } from "@/lib/db";
 import { resolveSafeLocalPath } from "@/lib/desktop-files";
-import { resolveRequestUser } from "@/lib/request-auth";
+import { canUseHostDesktopFeatures } from "@/lib/auth";
+import { requireRequestUser } from "@/lib/request-auth";
 
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   try {
-    const { user } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
 
     const sourceId = req.nextUrl.searchParams.get("sourceId");
     const desktopPath = req.nextUrl.searchParams.get("desktopPath");
@@ -35,24 +38,41 @@ export async function GET(req: NextRequest) {
         | undefined;
 
       if (!row) {
-        return NextResponse.json({ error: "Source file not found." }, { status: 404 });
+        return attachCookie(NextResponse.json({ error: "Source file not found." }, { status: 404 }));
       }
 
       downloadName = row.original_filename || `${row.title}.pdf`;
       if (row.local_file_path) {
         resolvedFilePath = resolveSafeLocalPath(row.local_file_path);
       } else if (row.storage_key) {
-        resolvedFilePath = path.join(getStorageDir(), row.storage_key);
+        const storageRoot = path.resolve(getStorageDir());
+        const candidate = path.resolve(storageRoot, row.storage_key);
+        if (!candidate.startsWith(storageRoot + path.sep)) {
+          return attachCookie(
+            NextResponse.json({ error: "Invalid source storage key." }, { status: 403 })
+          );
+        }
+        resolvedFilePath = candidate;
       }
     } else if (desktopPath) {
+      if (!canUseHostDesktopFeatures(user)) {
+        return attachCookie(
+          NextResponse.json(
+            { error: "Desktop file access is restricted to administrators." },
+            { status: 403 }
+          )
+        );
+      }
       resolvedFilePath = resolveSafeLocalPath(desktopPath);
       downloadName = path.basename(resolvedFilePath);
     }
 
     if (!resolvedFilePath || !fs.existsSync(resolvedFilePath)) {
-      return NextResponse.json(
-        { error: "Original PDF file is not available on disk." },
-        { status: 404 }
+      return attachCookie(
+        NextResponse.json(
+          { error: "Original PDF file is not available on disk." },
+          { status: 404 }
+        )
       );
     }
 
@@ -60,14 +80,16 @@ export async function GET(req: NextRequest) {
     const ext = path.extname(resolvedFilePath).toLowerCase();
     const contentType = ext === ".pdf" ? "application/pdf" : "text/plain; charset=utf-8";
 
-    return new NextResponse(bytes, {
-      status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Content-Disposition": `inline; filename="${encodeURIComponent(downloadName)}"`,
-        "Cache-Control": "no-store",
-      },
-    });
+    return attachCookie(
+      new NextResponse(bytes, {
+        status: 200,
+        headers: {
+          "Content-Type": contentType,
+          "Content-Disposition": `inline; filename="${encodeURIComponent(downloadName)}"`,
+          "Cache-Control": "no-store",
+        },
+      })
+    );
   } catch (err) {
     return NextResponse.json(
       { error: (err as Error).message || "Could not load file." },

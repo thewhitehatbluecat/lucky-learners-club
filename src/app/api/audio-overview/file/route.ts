@@ -4,20 +4,24 @@ import {
   isValidAudioOverviewId,
   resolveAudioOverviewWavPath,
 } from "@/lib/audio-overview";
-import { resolveRequestUser } from "@/lib/request-auth";
+import { requireRequestUser } from "@/lib/request-auth";
 
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
   try {
-    await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
+    const includeLegacy = user.role === "admin";
+
     const id = (req.nextUrl.searchParams.get("id") || "").trim();
     if (!isValidAudioOverviewId(id)) {
-      return NextResponse.json({ error: "Invalid audio overview ID." }, { status: 404 });
+      return attachCookie(NextResponse.json({ error: "Invalid audio overview ID." }, { status: 404 }));
     }
-    const filePath = resolveAudioOverviewWavPath(id);
+    const filePath = resolveAudioOverviewWavPath(id, user.id, includeLegacy);
     if (!filePath) {
-      return NextResponse.json({ error: "Audio file not found." }, { status: 404 });
+      return attachCookie(NextResponse.json({ error: "Audio file not found." }, { status: 404 }));
     }
 
     const stat = fs.statSync(filePath);
@@ -41,10 +45,12 @@ export async function GET(req: NextRequest) {
         ? Math.min(totalSize - 1, Number.parseInt(endStr, 10) || totalSize - 1)
         : totalSize - 1;
       if (start >= totalSize || end < start) {
-        return new NextResponse(null, {
-          status: 416,
-          headers: { "Content-Range": `bytes */${totalSize}` },
-        });
+        return attachCookie(
+          new NextResponse(null, {
+            status: 416,
+            headers: { "Content-Range": `bytes */${totalSize}` },
+          })
+        );
       }
 
       const chunkSize = end - start + 1;
@@ -56,24 +62,28 @@ export async function GET(req: NextRequest) {
         fs.closeSync(fd);
       }
 
-      return new NextResponse(new Uint8Array(buf), {
-        status: 206,
-        headers: {
-          ...baseHeaders,
-          "Content-Range": `bytes ${start}-${end}/${totalSize}`,
-          "Content-Length": String(chunkSize),
-        },
-      });
+      return attachCookie(
+        new NextResponse(new Uint8Array(buf), {
+          status: 206,
+          headers: {
+            ...baseHeaders,
+            "Content-Range": `bytes ${start}-${end}/${totalSize}`,
+            "Content-Length": String(chunkSize),
+          },
+        })
+      );
     }
 
     const bytes = fs.readFileSync(filePath);
-    return new NextResponse(new Uint8Array(bytes), {
-      status: 200,
-      headers: {
-        ...baseHeaders,
-        "Content-Length": String(totalSize),
-      },
-    });
+    return attachCookie(
+      new NextResponse(new Uint8Array(bytes), {
+        status: 200,
+        headers: {
+          ...baseHeaders,
+          "Content-Length": String(totalSize),
+        },
+      })
+    );
   } catch (err) {
     return NextResponse.json(
       { error: (err as Error).message || "Could not stream audio overview." },

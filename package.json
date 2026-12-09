@@ -11,7 +11,7 @@
     "db:seed": "node --experimental-strip-types scripts/seed.ts",
     "db:status": "node --experimental-strip-types scripts/migration-status.ts",
     "app:install": "zsh scripts/install-mac-app.sh",
-    "test": "node --experimental-strip-types --test tests/notebook-studio.test.ts tests/response-formatting.test.mjs tests/personalization.test.ts tests/source-links.test.ts tests/youtube-source.test.ts tests/read-aloud.test.ts tests/citation-format.test.ts tests/migrations.test.ts tests/schema-diagnostics.test.ts tests/workspace-search.test.ts tests/reading-progress.test.ts tests/transcribe.test.ts tests/gemini-tts.test.ts tests/note-properties.test.ts tests/screen-capture.test.ts tests/context-and-topics.test.ts tests/gemini-image.test.ts tests/audio-overview.test.ts tests/spaced-repetition.test.ts"
+    "test": "node --experimental-strip-types --test tests/notebook-studio.test.ts tests/response-formatting.test.mjs tests/personalization.test.ts tests/source-links.test.ts tests/youtube-source.test.ts tests/read-aloud.test.ts tests/citation-format.test.ts tests/migrations.test.ts tests/schema-diagnostics.test.ts tests/workspace-search.test.ts tests/reading-progress.test.ts tests/transcribe.test.ts tests/gemini-tts.test.ts tests/note-properties.test.ts tests/screen-capture.test.ts tests/context-and-topics.test.ts tests/gemini-image.test.ts tests/audio-overview.test.ts tests/spaced-repetition.test.ts tests/auth-multiuser.test.ts"
   },
   "dependencies": {
     "katex": "^0.19.1",

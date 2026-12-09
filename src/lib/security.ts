@@ -1,16 +1,61 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { NextRequest } from "next/server";
-import { getDb, getDatabasePath, uid, nowIso } from "./db.ts";
+import { getDataDir, getDb, getDatabasePath, uid, nowIso } from "./db.ts";
 
-const SECRET_SEED = process.env.APP_SECRET_KEY || "lifelonglearner-default-local-encryption-secret-key-2026";
-const CIPHER_KEY = crypto.createHash("sha256").update(SECRET_SEED).digest();
+const LEGACY_DEFAULT_SECRET_SEED = "lifelonglearner-default-local-encryption-secret-key-2026";
+const LEGACY_CIPHER_KEY = crypto.createHash("sha256").update(LEGACY_DEFAULT_SECRET_SEED).digest();
+const cachedDataDirSecrets = new Map<string, Buffer>();
+
+function getActiveCipherKey(): Buffer {
+  const envSeed = process.env.APP_SECRET_KEY?.trim();
+  if (envSeed) {
+    return crypto.createHash("sha256").update(envSeed).digest();
+  }
+  const dataDir = path.resolve(getDataDir());
+  const cached = cachedDataDirSecrets.get(dataDir);
+  if (cached) return cached;
+
+  const secretPath = path.join(dataDir, ".app-secret");
+  let seed = "";
+  try {
+    if (fs.existsSync(secretPath)) {
+      seed = fs.readFileSync(secretPath, "utf8").trim();
+    }
+  } catch {
+    // ignore read error and generate below
+  }
+  if (!seed) {
+    seed = crypto.randomBytes(32).toString("hex");
+    try {
+      if (!fs.existsSync(dataDir)) {
+        fs.mkdirSync(dataDir, { recursive: true });
+      }
+      fs.writeFileSync(secretPath, `${seed}\n`, { encoding: "utf8", mode: 0o600 });
+    } catch {
+      // ignore write failure in read-only environments
+    }
+  }
+  const key = crypto.createHash("sha256").update(seed).digest();
+  cachedDataDirSecrets.set(dataDir, key);
+  return key;
+}
+
+function decryptWithKey(cipherText: string, key: Buffer): string | null {
+  const [ivHex, tagHex, dataHex] = cipherText.split(":");
+  if (!ivHex || !tagHex || !dataHex) return null;
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(ivHex, "hex"));
+  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+  const decrypted = Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]);
+  return decrypted.toString("utf8");
+}
 
 export function encryptSecret(plainText: string): string {
   if (!plainText) return "";
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv("aes-256-gcm", CIPHER_KEY, iv);
+  const cipher = crypto.createCipheriv("aes-256-gcm", getActiveCipherKey(), iv);
   const encrypted = Buffer.concat([cipher.update(plainText, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
@@ -19,15 +64,20 @@ export function encryptSecret(plainText: string): string {
 export function decryptSecret(cipherText: string | null | undefined): string {
   if (!cipherText) return "";
   try {
-    const [ivHex, tagHex, dataHex] = cipherText.split(":");
-    if (!ivHex || !tagHex || !dataHex) return "";
-    const decipher = crypto.createDecipheriv("aes-256-gcm", CIPHER_KEY, Buffer.from(ivHex, "hex"));
-    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
-    const decrypted = Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]);
-    return decrypted.toString("utf8");
+    const res = decryptWithKey(cipherText, getActiveCipherKey());
+    if (res !== null) return res;
   } catch {
-    return "";
+    // Try legacy fallback below when APP_SECRET_KEY is unset
   }
+  if (!process.env.APP_SECRET_KEY?.trim()) {
+    try {
+      const legacy = decryptWithKey(cipherText, LEGACY_CIPHER_KEY);
+      if (legacy !== null) return legacy;
+    } catch {
+      // ignore
+    }
+  }
+  return "";
 }
 
 export function maskSecret(secret: string | null | undefined): string {
@@ -36,40 +86,140 @@ export function maskSecret(secret: string | null | undefined): string {
   return `${secret.slice(0, 4)}••••••••${secret.slice(-4)}`;
 }
 
+const SCRYPT_N = 16384;
+const SCRYPT_R = 8;
+const SCRYPT_P = 1;
+const SCRYPT_KEYLEN = 64;
+
 export function hashPassword(password: string): string {
-  const salt = "lll_salt_v1";
-  return crypto.scryptSync(password, salt, 64).toString("hex");
+  const salt = crypto.randomBytes(16);
+  const derived = crypto.scryptSync(password, salt, SCRYPT_KEYLEN, {
+    N: SCRYPT_N,
+    r: SCRYPT_R,
+    p: SCRYPT_P,
+  });
+  return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString("hex")}$${derived.toString("hex")}`;
+}
+
+export function needsPasswordRehash(storedHash: string): boolean {
+  return !storedHash.startsWith("scrypt$");
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
-  const computed = hashPassword(password);
+  if (!storedHash) return false;
+  if (storedHash.startsWith("scrypt$")) {
+    const parts = storedHash.split("$");
+    if (parts.length !== 6) return false;
+    const [, nStr, rStr, pStr, saltHex, hashHex] = parts;
+    const N = Number.parseInt(nStr, 10);
+    const r = Number.parseInt(rStr, 10);
+    const p = Number.parseInt(pStr, 10);
+    if (!Number.isFinite(N) || !Number.isFinite(r) || !Number.isFinite(p) || N < 1024 || r < 1 || p < 1) {
+      return false;
+    }
+    try {
+      const salt = Buffer.from(saltHex, "hex");
+      const expected = Buffer.from(hashHex, "hex");
+      if (salt.length === 0 || expected.length === 0) return false;
+      const computed = crypto.scryptSync(password, salt, expected.length, { N, r, p });
+      return computed.length === expected.length && crypto.timingSafeEqual(computed, expected);
+    } catch {
+      return false;
+    }
+  }
+
+  // Legacy static-salt compatibility
   try {
-    return crypto.timingSafeEqual(Buffer.from(computed, "hex"), Buffer.from(storedHash, "hex"));
+    const computed = crypto.scryptSync(password, "lll_salt_v1", 64);
+    const expected = Buffer.from(storedHash, "hex");
+    return computed.length === expected.length && crypto.timingSafeEqual(computed, expected);
   } catch {
     return false;
   }
 }
+
+export type UserRole = "admin" | "member";
 
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
   timezone: string;
+  role: UserRole;
   workspaceId: string;
 }
 
-export function createSessionForUser(userId: string): string {
+export interface SessionInfo {
+  idPreview: string;
+  userAgent: string | null;
+  createdAt: string;
+  lastSeenAt: string | null;
+  expiresAt: string;
+  isCurrent: boolean;
+}
+
+export function createSessionForUser(userId: string, userAgent?: string | null): string {
   const db = getDb();
   const token = `sess_${crypto.randomBytes(24).toString("hex")}`;
   const now = nowIso();
   const expires = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString();
-  db.prepare(`INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)`).run(
-    token,
-    userId,
-    expires,
-    now
-  );
+  const cleanUa = userAgent ? String(userAgent).trim().slice(0, 240) || null : null;
+  db.prepare(
+    `INSERT INTO sessions (token, user_id, expires_at, created_at, user_agent, last_seen_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(token, userId, expires, now, cleanUa, now);
   return token;
+}
+
+export function revokeSession(token: string | null | undefined): void {
+  if (!token) return;
+  const db = getDb();
+  db.prepare(`DELETE FROM sessions WHERE token = ?`).run(token);
+}
+
+export function revokeAllUserSessions(userId: string, exceptToken?: string | null): number {
+  const db = getDb();
+  if (exceptToken) {
+    const res = db
+      .prepare(`DELETE FROM sessions WHERE user_id = ? AND token != ?`)
+      .run(userId, exceptToken);
+    return Number(res.changes || 0);
+  }
+  const res = db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(userId);
+  return Number(res.changes || 0);
+}
+
+export function listUserSessions(userId: string, currentToken?: string | null): SessionInfo[] {
+  const db = getDb();
+  const nowMs = Date.now();
+  const rows = db
+    .prepare(
+      `SELECT token, user_agent, created_at, last_seen_at, expires_at
+       FROM sessions
+       WHERE user_id = ?
+       ORDER BY COALESCE(last_seen_at, created_at) DESC`
+    )
+    .all(userId) as Array<{
+    token: string;
+    user_agent: string | null;
+    created_at: string;
+    last_seen_at: string | null;
+    expires_at: string;
+  }>;
+
+  return rows
+    .filter((r) => {
+      const exp = Date.parse(r.expires_at);
+      return Number.isFinite(exp) && exp > nowMs;
+    })
+    .map((r) => ({
+      idPreview: `${r.token.slice(0, 10)}…${r.token.slice(-4)}`,
+      userAgent: r.user_agent,
+      createdAt: r.created_at,
+      lastSeenAt: r.last_seen_at,
+      expiresAt: r.expires_at,
+      isCurrent: Boolean(currentToken && r.token === currentToken),
+    }));
 }
 
 export function getUserByToken(token: string | null | undefined): AuthUser | null {
@@ -77,7 +227,8 @@ export function getUserByToken(token: string | null | undefined): AuthUser | nul
   const db = getDb();
   const row = db
     .prepare(
-      `SELECT u.id, u.email, u.name, u.timezone, s.expires_at, w.id as workspace_id
+      `SELECT u.id, u.email, u.name, u.timezone, u.role, u.status,
+              s.expires_at, s.last_seen_at, w.id as workspace_id
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        LEFT JOIN workspaces w ON w.user_id = u.id
@@ -89,15 +240,28 @@ export function getUserByToken(token: string | null | undefined): AuthUser | nul
         email: string;
         name: string;
         timezone: string;
+        role: string;
+        status: string;
         expires_at: string;
+        last_seen_at: string | null;
         workspace_id: string | null;
       }
     | undefined;
 
   if (!row) return null;
-  if (new Date(row.expires_at).getTime() < Date.now()) {
+  const expiresAt = Date.parse(row.expires_at);
+  if (!Number.isFinite(expiresAt) || expiresAt < Date.now() || row.status !== "active") {
     db.prepare(`DELETE FROM sessions WHERE token = ?`).run(token);
     return null;
+  }
+
+  const lastSeenMs = row.last_seen_at ? Date.parse(row.last_seen_at) : 0;
+  if (!Number.isFinite(lastSeenMs) || Date.now() - lastSeenMs > 5 * 60 * 1000) {
+    try {
+      db.prepare(`UPDATE sessions SET last_seen_at = ? WHERE token = ?`).run(nowIso(), token);
+    } catch {
+      // non-fatal
+    }
   }
 
   let workspaceId = row.workspace_id;
@@ -110,6 +274,7 @@ export function getUserByToken(token: string | null | undefined): AuthUser | nul
     email: row.email,
     name: row.name,
     timezone: row.timezone,
+    role: row.role === "admin" ? "admin" : "member",
     workspaceId,
   };
 }
@@ -153,35 +318,36 @@ export function getAuthUserFromRequestReadOnly(
       return { status: "schema_unavailable" };
     }
 
-    const row = (tableSet.has("workspaces")
-      ? db
-          .prepare(
-            `SELECT u.id, u.email, u.name, u.timezone, s.expires_at, w.id as workspace_id
-             FROM sessions s
-             JOIN users u ON u.id = s.user_id
-             LEFT JOIN workspaces w ON w.user_id = u.id
-             WHERE s.token = ?`
-          )
-          .get(token)
-      : db
-          .prepare(
-            `SELECT u.id, u.email, u.name, u.timezone, s.expires_at, NULL as workspace_id
-             FROM sessions s
-             JOIN users u ON u.id = s.user_id
-             WHERE s.token = ?`
-          )
-          .get(token)) as
+    const userCols = db.prepare(`PRAGMA table_info("users")`).all() as Array<{ name: string }>;
+    const userColSet = new Set(userCols.map((c) => c.name));
+    const roleExpr = userColSet.has("role") ? "u.role" : "'member' as role";
+    const statusExpr = userColSet.has("status") ? "u.status" : "'active' as status";
+    const workspaceJoin = tableSet.has("workspaces") ? "LEFT JOIN workspaces w ON w.user_id = u.id" : "";
+    const workspaceExpr = tableSet.has("workspaces") ? "w.id as workspace_id" : "NULL as workspace_id";
+
+    const row = db
+      .prepare(
+        `SELECT u.id, u.email, u.name, u.timezone, ${roleExpr}, ${statusExpr}, s.expires_at, ${workspaceExpr}
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         ${workspaceJoin}
+         WHERE s.token = ?`
+      )
+      .get(token) as
       | {
           id: string;
           email: string;
           name: string;
           timezone: string;
+          role: string;
+          status: string;
           expires_at: string;
           workspace_id: string | null;
         }
       | undefined;
 
     if (!row) return { status: "unauthenticated" };
+    if (row.status !== "active") return { status: "unauthenticated" };
     const expiresAt = Date.parse(row.expires_at);
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
       return { status: "unauthenticated" };
@@ -194,6 +360,7 @@ export function getAuthUserFromRequestReadOnly(
         email: row.email,
         name: row.name,
         timezone: row.timezone,
+        role: row.role === "admin" ? "admin" : "member",
         workspaceId: row.workspace_id || "",
       },
     };

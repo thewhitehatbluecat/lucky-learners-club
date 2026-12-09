@@ -13,7 +13,7 @@ import {
 } from "@/lib/audio-overview";
 import { PODCAST_HOST_VOICES } from "@/lib/audio-overview-presets";
 import { getGeminiTtsCredentials } from "@/lib/gemini-tts";
-import { resolveRequestUser } from "@/lib/request-auth";
+import { requireRequestUser } from "@/lib/request-auth";
 import { sanitizeHtmlOrMarkdown } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -21,9 +21,12 @@ export const maxDuration = 300;
 
 export async function GET(req: NextRequest) {
   try {
-    const { user, attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
+    const includeLegacy = user.role === "admin";
     const creds = getGeminiTtsCredentials(user.workspaceId);
-    const overviews = listSavedAudioOverviews(25);
+    const overviews = listSavedAudioOverviews(25, user.id, includeLegacy);
     return attachCookie(
       NextResponse.json({
         cloudConfigured: Boolean(creds.apiKey),
@@ -44,7 +47,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { user, attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
+    const includeLegacy = user.role === "admin";
     const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action || "generate");
 
@@ -52,7 +58,7 @@ export async function POST(req: NextRequest) {
     if (action === "save_transcript_note") {
       const overviewId = String(body.overviewId || "").trim();
       const notebookId = String(body.notebookId || "").trim();
-      const all = listSavedAudioOverviews(50);
+      const all = listSavedAudioOverviews(50, user.id, includeLegacy);
       const found = all.find((o) => o.id === overviewId);
       if (!found) {
         return attachCookie(
@@ -149,9 +155,12 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const { attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
+    const includeLegacy = user.role === "admin";
     const id = req.nextUrl.searchParams.get("id") || "";
-    const deleted = deleteSavedAudioOverview(id);
+    const deleted = deleteSavedAudioOverview(id, user.id, includeLegacy);
     if (!deleted) {
       return attachCookie(
         NextResponse.json({ error: "Audio overview not found." }, { status: 404 })

@@ -22,6 +22,12 @@ export async function GET(req: NextRequest) {
       { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   }
+  if (auth.user.role !== "admin") {
+    return NextResponse.json(
+      { error: "Administrator access required.", code: "FORBIDDEN" },
+      { status: 403, headers: { "Cache-Control": "no-store" } }
+    );
+  }
 
   const diagnostics = readSchemaDiagnostics();
   return NextResponse.json(

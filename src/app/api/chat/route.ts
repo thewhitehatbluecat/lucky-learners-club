@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, uid, nowIso } from "@/lib/db";
 import { sanitizeHtmlOrMarkdown } from "@/lib/security";
-import { resolveRequestUser } from "@/lib/request-auth";
+import { requireRequestUser } from "@/lib/request-auth";
 import {
   buildContextInventory,
   isOverviewQuery,
@@ -145,7 +145,9 @@ function buildPageReferencedEvidence(params: {
 
 export async function POST(req: NextRequest) {
   try {
-    const { user, attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
 
     const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action || "send_message");

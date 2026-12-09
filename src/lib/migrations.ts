@@ -122,6 +122,50 @@ export const MIGRATIONS: readonly Migration[] = Object.freeze([
       `);
     },
   }),
+  Object.freeze({
+    version: "0008_user_accounts_and_auth",
+    up: (db: DatabaseSync) => {
+      db.exec(`
+        ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member'));
+        ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled'));
+        ALTER TABLE users ADD COLUMN last_login_at TEXT;
+
+        UPDATE users
+        SET role = 'admin'
+        WHERE id = (SELECT id FROM users ORDER BY created_at ASC LIMIT 1)
+          AND NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin');
+
+        CREATE TABLE IF NOT EXISTS auth_settings (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          allow_signup INTEGER NOT NULL DEFAULT 1 CHECK (allow_signup IN (0, 1)),
+          require_invite_code INTEGER NOT NULL DEFAULT 0 CHECK (require_invite_code IN (0, 1)),
+          allow_desktop_for_admins INTEGER NOT NULL DEFAULT 1 CHECK (allow_desktop_for_admins IN (0, 1)),
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS auth_invite_codes (
+          id TEXT PRIMARY KEY,
+          code TEXT UNIQUE NOT NULL,
+          label TEXT NOT NULL DEFAULT '',
+          role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
+          max_uses INTEGER NOT NULL DEFAULT 1 CHECK (max_uses >= 1),
+          used_count INTEGER NOT NULL DEFAULT 0 CHECK (used_count >= 0),
+          expires_at TEXT,
+          created_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+          revoked_at TEXT,
+          created_at TEXT NOT NULL
+        );
+
+        ALTER TABLE sessions ADD COLUMN user_agent TEXT;
+        ALTER TABLE sessions ADD COLUMN last_seen_at TEXT;
+
+        CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
+        CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions (user_id);
+        CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions (expires_at);
+        CREATE INDEX IF NOT EXISTS idx_auth_invite_codes_code ON auth_invite_codes (code);
+      `);
+    },
+  }),
 ]);
 
 function validateDefinitions(migrations: readonly Migration[]): void {

@@ -61,12 +61,21 @@ test("populated pre-ledger fixture retains every row, relationship, citation and
   const before = snapshot(db);
   runMigrations(db, MIGRATIONS.slice(0, 1));
   assert.deepEqual(snapshot(db).filter(([name]) => name !== 'schema_migrations'), before);
-  // Upgrading populated baseline through appearance and task revision columns retains prior data.
+  // Upgrading populated baseline through appearance, task revision, and auth columns retains prior data.
   runMigrations(db);
   assert.deepEqual(
-    snapshot(db).filter(([name]) => name !== 'schema_migrations' && name !== 'workspace_request_receipts' && name !== 'workspaces' && name !== 'tasks' && name !== 'sources' && name !== 'pages'),
-    before.filter(([name]) => name !== 'workspaces' && name !== 'tasks' && name !== 'sources' && name !== 'pages')
+    snapshot(db).filter(([name]) => name !== 'schema_migrations' && name !== 'workspace_request_receipts' && name !== 'workspaces' && name !== 'tasks' && name !== 'sources' && name !== 'pages' && name !== 'users' && name !== 'sessions' && name !== 'auth_settings' && name !== 'auth_invite_codes'),
+    before.filter(([name]) => name !== 'workspaces' && name !== 'tasks' && name !== 'sources' && name !== 'pages' && name !== 'users' && name !== 'sessions')
   );
+  assert.deepEqual(
+    db.prepare("SELECT id, email, role, status FROM users ORDER BY id").all().map((row) => ({ ...row })),
+    [
+      { id: "u1", email: "one@test.invalid", role: "admin", status: "active" },
+      { id: "u2", email: "two@test.invalid", role: "member", status: "active" },
+    ]
+  );
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'auth_settings'").get());
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'auth_invite_codes'").get());
   assert.deepEqual(
     { ...(db.prepare("SELECT id, title, status, category, note_date FROM pages WHERE id = 'p1'").get() as Record<string, unknown>) },
     { id: "p1", title: "Saved", status: "in_progress", category: "Study", note_date: null }

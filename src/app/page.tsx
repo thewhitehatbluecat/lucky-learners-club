@@ -11,6 +11,7 @@ import {
   GraduationCap,
   HardDrive,
   Headphones,
+  LogOut,
   Mic,
   Moon,
   MoreHorizontal,
@@ -23,11 +24,15 @@ import {
   Radio,
   Search,
   Settings,
+  Shield,
   Sun,
   Trash2,
+  User,
+  Users,
   Video,
   X,
 } from "lucide-react";
+import AuthScreen from "@/components/AuthScreen";
 import PopoverMenu from "@/components/PopoverMenu";
 import AddSourceModal from "@/components/AddSourceModal";
 import AudioOverviewModal from "@/components/AudioOverviewModal";
@@ -42,7 +47,7 @@ import type { NoteStatusId } from "@/lib/note-properties";
 import StudyQuizPanel, { type StudioAttempt, type StudioQuestion } from "@/components/StudyQuizPanel";
 import GemmaChatPanel, { type ChatConversation, type ChatMessageRow } from "@/components/GemmaChatPanel";
 import SelectionSpeechController from "@/components/SelectionSpeechController";
-import StudioSettingsModal from "@/components/StudioSettingsModal";
+import StudioSettingsModal, { type SettingsModalTab } from "@/components/StudioSettingsModal";
 import WorkspaceSearch from "@/components/WorkspaceSearch";
 import LlcLogo from "@/components/LlcLogo";
 import LuckyCatMascot from "@/components/LuckyCatMascot";
@@ -60,7 +65,18 @@ interface NotebookItem {
 }
 
 interface StudioPayload {
-  user: { id: string; name: string; email: string; timezone: string; workspaceId: string };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    timezone: string;
+    role: "admin" | "member";
+    workspaceId: string;
+  };
+  capabilities?: {
+    canUseDesktop: boolean;
+    isAdmin: boolean;
+  };
   personalization?: PersonalizationProfile;
   mobileAccessUrl?: string | null;
   workspace?: {
@@ -98,6 +114,13 @@ export default function NotebookStudioApp() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [showIntroSplash, setShowIntroSplash] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [authMeta, setAuthMeta] = useState({
+    needsInitialSetup: false,
+    allowSignup: true,
+    requireInviteCode: false,
+  });
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [leftOpen, setLeftOpen] = useState(true);
@@ -180,8 +203,8 @@ export default function NotebookStudioApp() {
   const [transcribeActive, setTranscribeActive] = useState(false);
   const [settingsModal, setSettingsModal] = useState<{
     open: boolean;
-    tab: "database" | "gemma" | "profile";
-  }>({ open: false, tab: "database" });
+    tab: SettingsModalTab;
+  }>({ open: false, tab: "account" });
   const [searchOpen, setSearchOpen] = useState(false);
   const [newNotebookOpen, setNewNotebookOpen] = useState(false);
   const [newNotebookName, setNewNotebookName] = useState("");
@@ -205,14 +228,54 @@ export default function NotebookStudioApp() {
     setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 3800);
   }, []);
 
+  const resetClientWorkspaceState = useCallback(() => {
+    setData(null);
+    setActiveNotebookId(null);
+    setSelectedNoteId(null);
+    setInspectedSource(null);
+    setSelectedSourceIdsByNotebook({});
+    setActiveConversationByNotebook({});
+    setAddSourceOpen(false);
+    setAudioOverviewOpen(false);
+    setTranscribeOpen(false);
+    setSearchOpen(false);
+    setSettingsModal({ open: false, tab: "account" });
+    themeInitialized.current = false;
+    initialProbeDone.current = false;
+  }, []);
+
+  const loadAuthMeta = useCallback(async () => {
+    try {
+      const r = await fetch("/api/auth/me", { cache: "no-store" });
+      const meta = await r.json().catch(() => ({}));
+      setAuthMeta({
+        needsInitialSetup: Boolean(meta.needsInitialSetup),
+        allowSignup: meta.allowSignup !== false,
+        requireInviteCode: Boolean(meta.requireInviteCode),
+      });
+    } catch {
+      // ignore transient auth metadata lookup error
+    }
+  }, []);
+
   const refreshStudio = useCallback(async () => {
     try {
       const res = await fetch("/api/workspace?light=1", { cache: "no-store" });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        resetClientWorkspaceState();
+        await loadAuthMeta();
+        setAuthRequired(true);
+        setShowIntroSplash(false);
+        setLoadError("");
+        return;
+      }
       if (!res.ok || json.error) {
         throw new Error(json.error || "Failed to load workspace.");
       }
       const payload = json as StudioPayload;
+      setAuthRequired(false);
+      setAuthNotice(null);
       setData(payload);
       setLoadError("");
 
@@ -233,7 +296,20 @@ export default function NotebookStudioApp() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [resetClientWorkspaceState, loadAuthMeta]);
+
+  const handleSignOut = useCallback(
+    async (notice?: string) => {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+      resetClientWorkspaceState();
+      setAuthNotice(notice || "You have signed out.");
+      setAuthRequired(true);
+      setShowIntroSplash(false);
+      setLoadError("");
+      await loadAuthMeta();
+    },
+    [resetClientWorkspaceState, loadAuthMeta]
+  );
 
   useEffect(() => {
     void refreshStudio();
@@ -268,8 +344,10 @@ export default function NotebookStudioApp() {
   }, [data, refreshStudio]);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
+    if (!authRequired) {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+  }, [theme, authRequired]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -640,6 +718,23 @@ export default function NotebookStudioApp() {
     return <FileText size={14} style={{ color: "var(--mint)", flexShrink: 0 }} />;
   }
 
+  if (authRequired) {
+    return (
+      <AuthScreen
+        needsInitialSetup={authMeta.needsInitialSetup}
+        allowSignup={authMeta.allowSignup}
+        requireInviteCode={authMeta.requireInviteCode}
+        initialNotice={authNotice}
+        onAuthenticated={async () => {
+          setAuthRequired(false);
+          setAuthNotice(null);
+          setLoading(true);
+          await refreshStudio();
+        }}
+      />
+    );
+  }
+
   if ((loading && !data) || (showIntroSplash && !loadError)) {
     return (
       <div className="studio-loading-screen">
@@ -687,22 +782,27 @@ export default function NotebookStudioApp() {
         <div className="studio-loading-card">
           <h2>Could not open workspace</h2>
           <p>{loadError || "Unknown error"}</p>
-          <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 12 }}>
+          <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 12, flexWrap: "wrap" }}>
             <button type="button" className="btn-primary" onClick={() => void refreshStudio()}>
               Retry
             </button>
-            <button
-              type="button"
-              onClick={async () => {
-                await fetch("/api/desktop", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ action: "connect_database", dbPath: null }),
-                });
-                await refreshStudio();
-              }}
-            >
-              Reset to Default Studio DB
+            {data?.capabilities?.canUseDesktop && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch("/api/desktop", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "connect_database", dbPath: null }),
+                  });
+                  await refreshStudio();
+                }}
+              >
+                Reset to Default Studio DB
+              </button>
+            )}
+            <button type="button" className="btn-ghost" onClick={() => void handleSignOut()}>
+              Sign Out
             </button>
           </div>
         </div>
@@ -710,6 +810,8 @@ export default function NotebookStudioApp() {
     );
   }
 
+  const canUseDesktop = Boolean(data.capabilities?.canUseDesktop);
+  const isAdmin = data.user.role === "admin";
   const activeInspectedSource = inspectedSource
     ? data.sources.find((s) => s.id === inspectedSource.sourceId) || null
     : null;
@@ -1099,12 +1201,113 @@ export default function NotebookStudioApp() {
           <button
             type="button"
             className="btn-ghost btn-sm"
-            onClick={() => setSettingsModal({ open: true, tab: "database" })}
-            title={`Studio settings · DB: ${data.dbConnection.friendlyPath}`}
+            onClick={() =>
+              setSettingsModal({ open: true, tab: canUseDesktop ? "database" : "account" })
+            }
+            title={
+              canUseDesktop
+                ? `Studio settings · DB: ${data.dbConnection.friendlyPath}`
+                : "Studio settings"
+            }
             aria-label="Studio settings"
           >
             <Settings size={15} />
           </button>
+
+          <PopoverMenu
+            trigger={
+              <span className="account-chip">
+                <span className="account-avatar" aria-hidden="true">
+                  {(data.user.name || data.user.email || "U")
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((part) => part[0]?.toUpperCase() || "")
+                    .join("")}
+                </span>
+                <span
+                  className="hide-narrow"
+                  style={{
+                    maxWidth: 110,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {(data.user.name || data.user.email).trim().split(/\s+/)[0]}
+                </span>
+                {isAdmin && (
+                  <Shield
+                    size={12}
+                    className="hide-narrow"
+                    style={{ color: "var(--accent)", flexShrink: 0 }}
+                  />
+                )}
+              </span>
+            }
+            triggerClassName="btn-ghost btn-sm account-chip-btn"
+            triggerTitle={`${data.user.name} (${data.user.email})`}
+            ariaLabel="Account menu"
+            align="right"
+            minWidth={220}
+          >
+            {(close) => (
+              <>
+                <div className="account-popover-header">
+                  <strong>{data.user.name}</strong>
+                  <span>{data.user.email}</span>
+                </div>
+                <div className="studio-popover-divider" />
+                <button
+                  type="button"
+                  className="studio-popover-item"
+                  role="menuitem"
+                  onClick={() => {
+                    close();
+                    setSettingsModal({ open: true, tab: "account" });
+                  }}
+                >
+                  <Shield size={14} /> Account &amp; Security
+                </button>
+                <button
+                  type="button"
+                  className="studio-popover-item"
+                  role="menuitem"
+                  onClick={() => {
+                    close();
+                    setSettingsModal({ open: true, tab: "profile" });
+                  }}
+                >
+                  <User size={14} /> Learner Bio
+                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className="studio-popover-item"
+                    role="menuitem"
+                    onClick={() => {
+                      close();
+                      setSettingsModal({ open: true, tab: "admin" });
+                    }}
+                  >
+                    <Users size={14} /> Users &amp; Access
+                  </button>
+                )}
+                <div className="studio-popover-divider" />
+                <button
+                  type="button"
+                  className="studio-popover-item is-danger"
+                  role="menuitem"
+                  onClick={() => {
+                    close();
+                    void handleSignOut();
+                  }}
+                >
+                  <LogOut size={14} /> Sign out
+                </button>
+              </>
+            )}
+          </PopoverMenu>
 
           {!rightOpen && !aiFloating && (
             <button
@@ -1247,7 +1450,11 @@ export default function NotebookStudioApp() {
               {notebookSources.length === 0 && (
                 <div className="sources-empty">
                   <HardDrive size={24} style={{ color: "var(--muted)" }} />
-                  <p>Connect a PDF or Markdown file on your Desktop, upload a doc, or paste a YouTube URL.</p>
+                  <p>
+                    {canUseDesktop
+                      ? "Connect a PDF or Markdown file on your Desktop, upload a doc, or paste a YouTube URL."
+                      : "Upload a PDF, Markdown, or text document, or paste a YouTube URL."}
+                  </p>
                   <button
                     type="button"
                     className="btn-primary btn-sm"
@@ -1504,7 +1711,7 @@ export default function NotebookStudioApp() {
                     });
                   }}
                   onSyncLocalFile={async (src) => {
-                    if (!src.local_file_path) return;
+                    if (!canUseDesktop || !src.local_file_path) return;
                     const res = await fetch("/api/desktop", {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
@@ -1697,6 +1904,7 @@ export default function NotebookStudioApp() {
       {/* MODALS */}
       <AddSourceModal
         open={addSourceOpen}
+        canUseDesktop={canUseDesktop}
         notebookId={activeNotebook.id}
         notebookName={activeNotebook.name}
         notes={data.pages.map((p) => ({
@@ -1730,6 +1938,8 @@ export default function NotebookStudioApp() {
       <StudioSettingsModal
         open={settingsModal.open}
         initialTab={settingsModal.tab}
+        user={data.user}
+        capabilities={{ canUseDesktop, isAdmin }}
         mobileAccessUrl={data.mobileAccessUrl}
         dbConnection={data.dbConnection}
         gemma={data.gemma}
@@ -1739,6 +1949,7 @@ export default function NotebookStudioApp() {
           await refreshStudio();
           if (notice) showToast(notice);
         }}
+        onSignedOut={(notice) => void handleSignOut(notice)}
       />
 
       <WorkspaceSearch

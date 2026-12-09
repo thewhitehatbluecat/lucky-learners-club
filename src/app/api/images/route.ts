@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resolveRequestUser } from "@/lib/request-auth";
+import { requireRequestUser } from "@/lib/request-auth";
 import { getGeminiTtsStatus } from "@/lib/gemini-tts";
 import {
   DEFAULT_GEMINI_IMAGE_MODEL,
@@ -15,9 +15,12 @@ export const maxDuration = 120;
 
 export async function GET(req: NextRequest) {
   try {
-    const { user, attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
+    const includeLegacy = user.role === "admin";
     const gemini = getGeminiTtsStatus(user.workspaceId);
-    const recent = listRecentStudioImages(12);
+    const recent = listRecentStudioImages(12, user.id, includeLegacy);
     return attachCookie(
       NextResponse.json(
         {
@@ -36,7 +39,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { user, attachCookie } = await resolveRequestUser(req);
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
     const body = (await req.json()) as Record<string, unknown>;
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     const noteTitle = typeof body.noteTitle === "string" ? body.noteTitle.trim() : undefined;
@@ -59,6 +64,7 @@ export async function POST(req: NextRequest) {
 
     const generated = await generateStudioVisualWithGemini({
       workspaceId: user.workspaceId,
+      userId: user.id,
       prompt,
       noteTitle,
       noteExcerpt,

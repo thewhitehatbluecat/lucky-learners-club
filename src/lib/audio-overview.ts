@@ -38,22 +38,44 @@ export function isValidAudioOverviewId(id: string): boolean {
   return SAFE_AUDIO_OVERVIEW_ID_RE.test(id);
 }
 
-export function getAudioOverviewsDir(): string {
-  const dir = path.join(getStorageDir(), "audio-overviews");
+function sanitizeUserDir(userId: string): string {
+  const cleaned = String(userId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!cleaned) {
+    throw new Error("Invalid user storage identifier.");
+  }
+  return cleaned;
+}
+
+export function getAudioOverviewsDir(userId?: string): string {
+  const dir = userId
+    ? path.join(getStorageDir(), "users", sanitizeUserDir(userId), "audio-overviews")
+    : path.join(getStorageDir(), "audio-overviews");
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
   return dir;
 }
 
-export function resolveAudioOverviewWavPath(id: string): string | null {
+export function resolveAudioOverviewWavPath(
+  id: string,
+  userId?: string,
+  includeLegacy = false
+): string | null {
   if (!isValidAudioOverviewId(id)) return null;
-  const candidate = path.join(getAudioOverviewsDir(), `${id}.wav`);
-  return fs.existsSync(candidate) ? candidate : null;
+  if (userId) {
+    const userCandidate = path.join(getAudioOverviewsDir(userId), `${id}.wav`);
+    if (fs.existsSync(userCandidate)) return userCandidate;
+    if (!includeLegacy) return null;
+  }
+  const legacyCandidate = path.join(getAudioOverviewsDir(), `${id}.wav`);
+  return fs.existsSync(legacyCandidate) ? legacyCandidate : null;
 }
 
-export function listSavedAudioOverviews(limit = 20): SavedAudioOverview[] {
-  const dir = getAudioOverviewsDir();
+function readAudioOverviewsFromDir(
+  dir: string,
+  userId: string | undefined,
+  includeLegacy: boolean
+): SavedAudioOverview[] {
   try {
     const files = fs
       .readdirSync(dir)
@@ -64,31 +86,61 @@ export function listSavedAudioOverviews(limit = 20): SavedAudioOverview[] {
         const parsed = JSON.parse(
           fs.readFileSync(path.join(dir, f), "utf8")
         ) as SavedAudioOverview;
-        if (parsed?.id && resolveAudioOverviewWavPath(parsed.id)) {
+        if (parsed?.id && resolveAudioOverviewWavPath(parsed.id, userId, includeLegacy)) {
           items.push(parsed);
         }
       } catch {
         // skip corrupt metadata
       }
     }
-    return items
-      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
-      .slice(0, limit);
+    return items;
   } catch {
     return [];
   }
 }
 
-export function deleteSavedAudioOverview(id: string): boolean {
+export function listSavedAudioOverviews(
+  limit = 20,
+  userId?: string,
+  includeLegacy = false
+): SavedAudioOverview[] {
+  const byId = new Map<string, SavedAudioOverview>();
+  if (userId) {
+    for (const item of readAudioOverviewsFromDir(getAudioOverviewsDir(userId), userId, includeLegacy)) {
+      byId.set(item.id, item);
+    }
+  }
+  if (!userId || includeLegacy) {
+    for (const item of readAudioOverviewsFromDir(getAudioOverviewsDir(), userId, !userId || includeLegacy)) {
+      if (!byId.has(item.id)) {
+        byId.set(item.id, item);
+      }
+    }
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+    .slice(0, limit);
+}
+
+export function deleteSavedAudioOverview(
+  id: string,
+  userId?: string,
+  includeLegacy = false
+): boolean {
   if (!isValidAudioOverviewId(id)) return false;
-  const dir = getAudioOverviewsDir();
-  const wav = path.join(dir, `${id}.wav`);
-  const meta = path.join(dir, `${id}.json`);
+  const dirs: string[] = [];
+  if (userId) dirs.push(getAudioOverviewsDir(userId));
+  if (!userId || includeLegacy) dirs.push(getAudioOverviewsDir());
+
   let deleted = false;
-  for (const file of [wav, meta]) {
-    if (fs.existsSync(file)) {
-      fs.rmSync(file, { force: true });
-      deleted = true;
+  for (const dir of dirs) {
+    const wav = path.join(dir, `${id}.wav`);
+    const meta = path.join(dir, `${id}.json`);
+    for (const file of [wav, meta]) {
+      if (fs.existsSync(file)) {
+        fs.rmSync(file, { force: true });
+        deleted = true;
+      }
     }
   }
   return deleted;
@@ -585,7 +637,7 @@ export async function generateAudioOverview(params: {
 
   const { wavBuffer, durationSec } = stitchPodcastWavSegments(wavSegments, 140);
   const overviewId = uid("aov");
-  const dir = getAudioOverviewsDir();
+  const dir = getAudioOverviewsDir(params.userId);
   fs.writeFileSync(path.join(dir, `${overviewId}.wav`), wavBuffer);
 
   const sourcesUsed = Array.from(

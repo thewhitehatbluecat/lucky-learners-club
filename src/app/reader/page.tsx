@@ -32,6 +32,7 @@ import {
   Video,
   X,
 } from "lucide-react";
+import AuthScreen from "@/components/AuthScreen";
 import SpeechifyPdfReader, { type ReaderPageReferenceState } from "@/components/SpeechifyPdfReader";
 import MarkdownContent from "@/components/MarkdownContent";
 import CitationChip from "@/components/CitationChip";
@@ -108,6 +109,15 @@ export default function SpeechifyStandaloneReaderPage() {
     310,
     780
   );
+
+  const [authRequired, setAuthRequired] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [canUseDesktop, setCanUseDesktop] = useState(false);
+  const [authMeta, setAuthMeta] = useState({
+    needsInitialSetup: false,
+    allowSignup: true,
+    requireInviteCode: false,
+  });
 
   const [librarySources, setLibrarySources] = useState<LibrarySourceItem[]>([]);
   const [theme, setTheme] = useState<"dark" | "light">("light");
@@ -201,7 +211,23 @@ export default function SpeechifyStandaloneReaderPage() {
   const refreshLibrary = useCallback(async () => {
     try {
       const r = await fetch("/api/workspace?light=1", { cache: "no-store" });
+      if (r.status === 401) {
+        const metaRes = await fetch("/api/auth/me", { cache: "no-store" }).catch(() => null);
+        const meta = metaRes ? await metaRes.json().catch(() => ({})) : {};
+        setAuthMeta({
+          needsInitialSetup: Boolean(meta.needsInitialSetup),
+          allowSignup: meta.allowSignup !== false,
+          requireInviteCode: Boolean(meta.requireInviteCode),
+        });
+        setLibrarySources([]);
+        setCanUseDesktop(false);
+        setAuthRequired(true);
+        return;
+      }
       const d = await r.json();
+      if (!r.ok || d?.error) return;
+      setAuthRequired(false);
+      setCanUseDesktop(Boolean(d?.capabilities?.canUseDesktop));
       if (d?.workspace?.theme === "light" || d?.workspace?.theme === "dark") {
         setTheme(d.workspace.theme);
         document.documentElement.setAttribute("data-theme", d.workspace.theme);
@@ -216,6 +242,8 @@ export default function SpeechifyStandaloneReaderPage() {
       }
     } catch {
       // ignore offline probe
+    } finally {
+      setAuthChecked(true);
     }
   }, []);
 
@@ -344,6 +372,15 @@ export default function SpeechifyStandaloneReaderPage() {
       setExternalCommand({ action, requestId: Date.now() + Math.random() });
     };
 
+    return () => {
+      delete win.__llcReceiveScreenCapture;
+      delete win.__llcReaderControl;
+      handlePlaybackStateChange({ playing: false, paused: false, generating: false });
+    };
+  }, [applyScreenCapture, handlePlaybackStateChange]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !authChecked || authRequired) return;
     const params = new URLSearchParams(window.location.search);
     const captureParam = params.get("capture");
     if (captureParam) {
@@ -356,13 +393,7 @@ export default function SpeechifyStandaloneReaderPage() {
         })
         .catch(() => {});
     }
-
-    return () => {
-      delete win.__llcReceiveScreenCapture;
-      delete win.__llcReaderControl;
-      handlePlaybackStateChange({ playing: false, paused: false, generating: false });
-    };
-  }, [applyScreenCapture, handlePlaybackStateChange]);
+  }, [authChecked, authRequired, applyScreenCapture]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1035,6 +1066,20 @@ export default function SpeechifyStandaloneReaderPage() {
     </aside>
   );
 
+  if (authRequired) {
+    return (
+      <AuthScreen
+        needsInitialSetup={authMeta.needsInitialSetup}
+        allowSignup={authMeta.allowSignup}
+        requireInviteCode={authMeta.requireInviteCode}
+        onAuthenticated={async () => {
+          setAuthRequired(false);
+          await refreshLibrary();
+        }}
+      />
+    );
+  }
+
   return (
     <div
       className="studio-shell"
@@ -1106,19 +1151,21 @@ export default function SpeechifyStandaloneReaderPage() {
             hidden
             onChange={(e) => void handleOpenLocalFile(e.target.files?.[0])}
           />
-          <button
-            type="button"
-            className="btn-ghost btn-sm"
-            onClick={() => {
-              const next = !showDesktopPicker;
-              setShowDesktopPicker(next);
-              if (next) void browseDesktop(currentDir || undefined);
-            }}
-            title="Connect Desktop File"
-          >
-            <HardDrive size={14} />
-            <span className="hide-phone">Desktop</span>
-          </button>
+          {canUseDesktop && (
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => {
+                const next = !showDesktopPicker;
+                setShowDesktopPicker(next);
+                if (next) void browseDesktop(currentDir || undefined);
+              }}
+              title="Connect Desktop File"
+            >
+              <HardDrive size={14} />
+              <span className="hide-phone">Desktop</span>
+            </button>
+          )}
           <button
             type="button"
             className="btn-primary btn-sm"
@@ -1163,7 +1210,7 @@ export default function SpeechifyStandaloneReaderPage() {
         </div>
       )}
 
-      {showDesktopPicker && (
+      {canUseDesktop && showDesktopPicker && (
         <div
           className="studio-modal-backdrop"
           onMouseDown={(e) => {
@@ -1300,8 +1347,9 @@ export default function SpeechifyStandaloneReaderPage() {
                 <div className="sources-empty">
                   <FileText size={22} style={{ color: "var(--muted)" }} />
                   <p>
-                    Upload any PDF or connect a Desktop file—it saves directly to your Library and
-                    LLC Studio Notebooks.
+                    {canUseDesktop
+                      ? "Upload any PDF or connect a Desktop file—it saves directly to your Library and LLC Studio Notebooks."
+                      : "Upload any PDF, Markdown, or text file—it saves directly to your personal Library and Studio Notebooks."}
                   </p>
                   <button
                     type="button"

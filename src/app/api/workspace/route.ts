@@ -11,13 +11,12 @@ import {
 } from "@/lib/db";
 import {
   ensureDefaultProvidersAndPresets,
-  getAuthUserFromRequest,
   isGemmaModelId,
   LOCAL_MODEL_ID,
   sanitizeHtmlOrMarkdown,
-  type AuthUser,
 } from "@/lib/security";
-import { ensureDemoUserAndSeed } from "@/lib/seed-data";
+import { canUseHostDesktopFeatures } from "@/lib/auth";
+import { requireRequestUser } from "@/lib/request-auth";
 import { permanentlyDeleteSource } from "@/lib/ingestion";
 import {
   exportSpaceAsMarkdown,
@@ -136,13 +135,9 @@ function normalizePageMarkdown(page: Record<string, unknown>): string {
 
 export async function GET(req: NextRequest) {
   try {
-    let user = getAuthUserFromRequest(req);
-    let newSessionToken = "";
-    if (!user) {
-      const demo = await ensureDemoUserAndSeed();
-      user = demo.user;
-      newSessionToken = demo.token;
-    }
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
 
     ensureDefaultProvidersAndPresets(user.workspaceId, user.id);
     const db = getDb();
@@ -245,37 +240,50 @@ export async function GET(req: NextRequest) {
       )
       .all(user.workspaceId, user.id);
 
-    const activeDb = getDatabasePath();
-    const defaultDb = getDefaultDatabasePath();
+    const canUseDesktop = canUseHostDesktopFeatures(user);
+    const activeDb = canUseDesktop ? getDatabasePath() : "";
+    const defaultDb = canUseDesktop ? getDefaultDatabasePath() : "";
 
     let lanIp = "";
-    try {
-      const nets = os.networkInterfaces();
-      for (const iface of Object.values(nets)) {
-        for (const info of iface || []) {
-          if (info.family === "IPv4" && !info.internal && !info.address.startsWith("169.254.")) {
-            lanIp = info.address;
-            break;
+    if (canUseDesktop) {
+      try {
+        const nets = os.networkInterfaces();
+        for (const iface of Object.values(nets)) {
+          for (const info of iface || []) {
+            if (info.family === "IPv4" && !info.internal && !info.address.startsWith("169.254.")) {
+              lanIp = info.address;
+              break;
+            }
           }
+          if (lanIp) break;
         }
-        if (lanIp) break;
+      } catch {
+        // ignore interface lookup errors
       }
-    } catch {
-      // ignore interface lookup errors
     }
     const reqPort = req.nextUrl.port || process.env.PORT || "3000";
-    const mobileAccessUrl = lanIp ? `http://${lanIp}:${reqPort}` : null;
+    const mobileAccessUrl = canUseDesktop && lanIp ? `http://${lanIp}:${reqPort}` : null;
 
     const res = NextResponse.json({
       user,
+      capabilities: {
+        canUseDesktop,
+        isAdmin: user.role === "admin",
+      },
       personalization: readPersonalization(user.id),
       workspace,
       mobileAccessUrl,
-      dbConnection: {
-        dbPath: activeDb,
-        friendlyPath: formatFriendlyPath(activeDb),
-        isDefault: path.resolve(activeDb) === path.resolve(defaultDb),
-      },
+      dbConnection: canUseDesktop
+        ? {
+            dbPath: activeDb,
+            friendlyPath: formatFriendlyPath(activeDb),
+            isDefault: path.resolve(activeDb) === path.resolve(defaultDb),
+          }
+        : {
+            dbPath: "",
+            friendlyPath: "Managed Studio Database",
+            isDefault: true,
+          },
       gemma: {
         baseUrl: localConn?.base_url || "http://127.0.0.1:11434",
         defaultModel: LOCAL_MODEL_ID,
@@ -296,16 +304,8 @@ export async function GET(req: NextRequest) {
       attempts,
     });
 
-    if (newSessionToken) {
-      res.cookies.set("lll_session", newSessionToken, {
-        httpOnly: false,
-        path: "/",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 30,
-      });
-    }
     res.headers.set("Cache-Control", "no-store");
-    return res;
+    return attachCookie(res);
   } catch (err) {
     if (err instanceof SchemaUpgradeError) {
       const diagnostics = diagnoseUpgradeFailure(err);
@@ -322,26 +322,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  let newSessionToken = "";
-  const attachCookie = (res: NextResponse) => {
-    if (newSessionToken) {
-      res.cookies.set("lll_session", newSessionToken, {
-        httpOnly: false,
-        path: "/",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 30,
-      });
-    }
-    return res;
-  };
-
   try {
-    let user: AuthUser | null = getAuthUserFromRequest(req);
-    if (!user) {
-      const demo = await ensureDemoUserAndSeed();
-      user = demo.user;
-      newSessionToken = demo.token;
-    }
+    const auth = await requireRequestUser(req);
+    if (!auth.ok) return auth.response;
+    const { user, attachCookie } = auth;
 
     const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action || "").trim();
